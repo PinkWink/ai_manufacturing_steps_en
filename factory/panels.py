@@ -114,3 +114,80 @@ class InjectionPanel:
                 label.text = (f"#{h.shot_no:<4} mold {h.mold_temp_c:5.1f}  hold {h.hold_pressure_mpa:5.1f}  "
                               f"cool {h.cooling_time_s:4.1f}  cycle {h.cycle_time_s:5.1f}   {DEFECT_TEXT[h.defect]}")
                 label.style = {"font_size": 15, "color": WHITE if h.defect == "none" else RED}
+
+
+class LinePanel:
+    """Shows the whole injection line: every machine in one row, and the hydraulic unit."""
+
+    def __init__(self, plant, args):
+        import omni.ui as ui
+        self.ui, self.plant, self.args = ui, plant, args
+        self.window = ui.Window("Injection line", width=500, height=1000)
+        big = {"font_size": 18}
+        with self.window.frame:
+            with ui.ScrollingFrame():
+                with ui.VStack(spacing=6, height=0):
+                    with ui.HStack(height=26):
+                        ui.Label("Speed", width=120)
+                        speed = ui.FloatSlider(min=1, max=20, step=1)
+                        speed.model.set_value(args.speed)
+                        speed.model.add_value_changed_fn(lambda mdl: setattr(args, "speed", mdl.as_float))
+                    self.clock = ui.Label("", height=24, style={"color": CYAN, **big})
+                    self.rows = {}
+                    for m in plant.machines:
+                        _title(ui, m.id)
+                        row = self.rows[m.id] = {}
+                        with ui.HStack(height=24):
+                            ui.Label("Phase", width=120)
+                            row["phase"] = ui.Label("", width=130, style={"color": CYAN, **big})
+                            row["bar"] = ui.ProgressBar(height=16)
+                        with ui.HStack(height=24):
+                            ui.Label("Mold / melt", width=120)
+                            row["temps"] = ui.Label("")
+                        with ui.HStack(height=24):
+                            ui.Label("Pressure", width=120)
+                            row["pressure"] = ui.Label("")
+                        with ui.HStack(height=24):
+                            ui.Label("Shots", width=120)
+                            row["shots"] = ui.Label("")
+                        with ui.HStack(height=24):
+                            ui.Label("Last shot", width=120)
+                            row["last"] = ui.Label("-", style=big)
+                    if plant.pump:
+                        _title(ui, "Hydraulic unit HU-01")
+                        self.pump = {}
+                        for key, text, unit in (("pressure_mpa", "Pressure", "MPa"), ("oil_temp_c", "Oil temperature", "degC"),
+                                                ("motor_current_a", "Motor current", "A"),
+                                                ("vibration_rms_g", "Vibration RMS", "g")):
+                            with ui.HStack(height=24):
+                                ui.Label(text, width=160)
+                                self.pump[key] = ui.Label("", width=90, style=big)
+                                ui.Label(unit, style={"color": GRAY})
+                    _title(ui, "On the conveyor")
+                    self.belt = ui.Label("", height=24, style=big)
+
+    def update(self):
+        plant = self.plant
+        self.clock.text = f"Plant time  {plant.now:%H:%M:%S}"
+        for m in plant.machines:
+            row = self.rows[m.id]
+            row["phase"].text = "stopped" if m.phase == "idle" else m.phase.replace("_", " ")
+            row["bar"].model.set_value(m.phase_progress)
+            row["temps"].text = f"{m.live['mold_temp_c']:.1f} / {m.live['melt_temp_c']:.1f} degC"
+            row["pressure"].text = f"{m.live['pressure_mpa']:.1f} MPa"
+            row["shots"].text = f"{m.cycle_count}   ({m.cycle_count - m.good_count} defective)"
+            if m.last_shot:
+                good = m.last_shot.defect == "none"
+                row["last"].text = f"#{m.last_shot.shot_no}  {DEFECT_TEXT[m.last_shot.defect]}"
+                row["last"].style = {"font_size": 18, "color": GREEN if good else RED}
+        if plant.pump and plant.pump_live:
+            for key, label in self.pump.items():
+                if key in plant.pump_live:
+                    label.text = f"{plant.pump_live[key]:.2f}"
+        self.belt.text = f"{len(plant.parts)} parts"
+
+
+def _title(ui, text):
+    ui.Spacer(height=4)
+    ui.Label(text, height=24, style={"color": GRAY, "font_size": 17})
+    ui.Line(height=2, style={"color": 0xFF555555})

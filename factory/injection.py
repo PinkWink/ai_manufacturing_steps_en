@@ -51,7 +51,7 @@ class InjectionMachineView:
     """Draws one plant.sim.InjectionMachine at position x."""
 
     def __init__(self, kit, machine_id, x, labels=None, output_table=True):
-        self.id, self.x, self.labels = machine_id, x, labels
+        self.id, self.x, self.labels, self.output_table = machine_id, x, labels, output_table
         self.part = None
         self._last_phase = None
         self._build(kit, f"/World/{machine_id.replace('-', '_')}", output_table)
@@ -128,8 +128,8 @@ class InjectionMachineView:
                 self.part.group.pos(x, 3.06, MOLD_Z)
                 self.part.group.rot(90, 0, 0)
                 self.part.group.show(True)
-            elif phase == "mold_close" and self._last_phase not in (None, "idle"):
-                pass                                               # the last part stays where it was put down
+            elif self._last_phase == "eject" and not self.output_table:
+                self.part.group.show(False)                        # the conveyor has the part now
             self._last_phase = phase
         if phase == "eject":
             self._take_out(u)

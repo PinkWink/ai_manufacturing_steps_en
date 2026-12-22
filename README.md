@@ -35,6 +35,9 @@ It is plain Python with NumPy and runs without Isaac Sim.
 |---|---|---|
 | 3 | `factory/step03_empty_factory.py` | building, lights, floor lines |
 | 4 | `factory/step04_injection_machine.py` | one injection molding machine, its cycle, its defects |
+| 5 | `factory/step05_three_machines.py` | three machines, the hydraulic unit, the conveyor |
+| 6 | `factory/step06_inspection.py` | visual inspection station and reject pusher |
+| 7 | `factory/step07_paint_booth.py` | paint booth: the line is complete |
 
 ## Requirements
 
