@@ -51,8 +51,13 @@ class PlantServer:
 
     # ---- life cycle -----------------------------------------------------------------
     def start(self):
+        """Start the server in its own thread (for a caller with its own main loop, like Isaac Sim)."""
         self._thread.start()
         asyncio.run_coroutine_threadsafe(self._build(), self._loop).result(timeout=30)
+
+    async def start_async(self):
+        """Start the server in the caller's asyncio loop."""
+        await self._build()
 
     def stop(self):
         asyncio.run_coroutine_threadsafe(self.server.stop(), self._loop).result(timeout=10)
@@ -117,7 +122,27 @@ class PlantServer:
 
     # ---- called by the simulation ---------------------------------------------------
     def publish(self, events):
-        """Send what changed. Call it after every plant.step()."""
+        """Send what changed. Call it after every plant.step(). Returns at once (the server thread does the work)."""
+        changes, happened, stamp = self._collect(events)
+        if changes or happened:
+            job = asyncio.run_coroutine_threadsafe(self._write(changes, stamp, happened), self._loop)
+            job.add_done_callback(_report)
+        self._apply_incoming()
+
+    async def publish_async(self, events):
+        """The same for a caller that lives in the server's own asyncio loop (see run_plant.py)."""
+        changes, happened, stamp = self._collect(events)
+        if changes or happened:
+            await self._write(changes, stamp, happened)
+        self._apply_incoming()
+
+    def _apply_incoming(self):
+        with self._lock:
+            incoming, self._incoming = self._incoming, []
+        for apply in incoming:                                   # values written by OPC UA clients
+            apply()
+
+    def _collect(self, events):
         plant, changes = self.plant, []
         stamp = plant.now
         if plant.t >= self._next_live:
@@ -156,13 +181,7 @@ class PlantServer:
                 e.setdefault("defect_type", e.get("defect"))
                 name = tags.EVENT_OF[e["type"]]
                 happened.append((name, {f: t(e[k]) for f, (k, t) in tags.EVENT_TYPES[name].items()}))
-        if changes or happened:
-            job = asyncio.run_coroutine_threadsafe(self._write(changes, stamp, happened), self._loop)
-            job.add_done_callback(_report)
-        with self._lock:
-            incoming, self._incoming = self._incoming, []
-        for apply in incoming:                                   # values written by OPC UA clients
-            apply()
+        return changes, happened, stamp
 
     def _sync_writable(self, changes):
         """Plant -> server for writable tags (the panel may have moved a setpoint)."""

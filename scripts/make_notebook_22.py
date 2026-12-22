@@ -115,6 +115,8 @@ The belt runs at 0.08 m/s and each machine stands at a different distance, so ea
 Let us measure it: for every inspection, the time since the last shot of the same machine that could have made it.
 """)
 code("""
+import sys
+sys.path.insert(0, "..")          # the repository root, where the plant package is
 from plant import layout
 
 for machine in layout.MACHINE_IDS:
@@ -125,7 +127,8 @@ md("""
 is closest. We add the belt time to the shot time first.
 """)
 code("""
-shots["expected_inspection"] = shots["time"] + pd.to_timedelta(shots["machine_id"].map(layout.travel_time_s), unit="s")
+belt_time = pd.to_timedelta(shots["machine_id"].map(layout.travel_time_s), unit="s")
+shots["expected_inspection"] = (shots["time"] + belt_time).astype(shots["time"].dtype)   # same time unit on both sides
 
 joined = pd.merge_asof(
     inspections.sort_values("time"),
@@ -136,7 +139,10 @@ joined = pd.merge_asof(
 )
 joined[["time_inspection", "machine_id", "shot_no", "time_shot", "result", "defect_type"]].head()
 """)
-md("Check the join: every inspection should have found exactly one shot, and no shot should be used twice.")
+md("""
+Check the join: no shot should be used twice. A few inspections at the very start have no shot: their shot
+was finished just before our eight-hour window began.
+""")
 code("""
 print("inspections without a shot:", joined["shot_no"].isna().sum())
 print("shots used twice:", joined.dropna(subset=["shot_no"]).duplicated(["machine_id", "shot_no"]).sum())
@@ -152,10 +158,9 @@ data.groupby("machine_id")["defective"].agg(["sum", "count", "mean"]).round(3)
 """)
 md("When did the defects happen? Count them per 10 minutes and machine.")
 code("""
-per_10min = (data.set_index("time_shot").groupby("machine_id")["defective"]
-             .resample("10min").sum().unstack(0))
-per_10min.plot(kind="bar", stacked=True, width=0.9, figsize=(13, 3.6))
-plt.xticks(range(0, len(per_10min), 3), [t.strftime("%H:%M") for t in per_10min.index[::3]], rotation=0)
+per_10min = (data.groupby([pd.Grouper(key="time_shot", freq="10min"), "machine_id"])["defective"]
+             .sum().unstack("machine_id"))
+per_10min.plot(drawstyle="steps-post")
 plt.ylabel("defective parts per 10 min")
 """)
 md("Now the same time series as before, with the defective shots marked.")
@@ -186,7 +191,7 @@ fig, axes = plt.subplots(2, 3, figsize=(13, 6.5))
 order = ["none", "flow_mark", "sink_mark", "short_shot"]
 for ax, name in zip(axes.flat, conditions):
     groups = [data.loc[data["defect_type"] == d, name] for d in order]
-    ax.boxplot(groups, labels=order, showfliers=False)
+    ax.boxplot(groups, tick_labels=order, showfliers=False)
     ax.set_title(name)
     ax.tick_params(axis="x", labelsize=8)
 plt.tight_layout()
