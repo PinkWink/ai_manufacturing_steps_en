@@ -1,0 +1,116 @@
+"""The control panel windows next to the viewport (omni.ui)."""
+from plant import process as pm
+
+WHITE, GRAY, CYAN, GREEN, RED = 0xFFFFFFFF, 0xFFAAAAAA, 0xFFFFDD66, 0xFF66DD66, 0xFF5555FF      # 0xAABBGGRR
+INJ_LABEL = dict(mold_temp_c="Mold temperature", melt_temp_c="Melt temperature",
+                 inj_pressure_mpa="Injection pressure", hold_pressure_mpa="Holding pressure",
+                 hold_time_s="Holding time", cooling_time_s="Cooling time")
+LIVE_ROWS = (("mold_temp_c", "Mold temperature", "degC"), ("melt_temp_c", "Melt temperature", "degC"),
+             ("pressure_mpa", "Pressure", "MPa"), ("screw_position_mm", "Screw position", "mm"),
+             ("mold_opening_mm", "Mold opening", "mm"))
+DEFECT_TEXT = dict(none="GOOD", flow_mark="FLOW MARK", sink_mark="SINK MARK", short_shot="SHORT SHOT")
+
+
+class InjectionPanel:
+    """Shows one machine: phase, live values, setpoint sliders and the last shots."""
+
+    def __init__(self, machine, args):
+        import omni.ui as ui
+        self.ui, self.m, self.args = ui, machine, args
+        self.history = []
+        self._seen_shot = 0
+        big = {"font_size": 20}
+        self.window = ui.Window(f"Injection machine {machine.id}", width=500, height=1000)
+        with self.window.frame:
+            with ui.ScrollingFrame():
+                with ui.VStack(spacing=6, height=0):
+                    self._title("Cycle")
+                    with ui.HStack(height=26):
+                        ui.Label("Phase", width=170)
+                        self.phase = ui.Label("", style={"color": CYAN, **big})
+                    self.progress = ui.ProgressBar(height=18)
+                    with ui.HStack(height=26):
+                        ui.Label("Speed", width=170)
+                        speed = ui.FloatSlider(min=1, max=20, step=1)
+                        speed.model.set_value(args.speed)
+                        speed.model.add_value_changed_fn(lambda mdl: setattr(args, "speed", mdl.as_float))
+                        self.run_button = ui.Button("Stop", width=90, clicked_fn=self._toggle)
+                    self._title("Live values")
+                    self.live = {}
+                    for key, text, unit in LIVE_ROWS:
+                        with ui.HStack(height=24):
+                            ui.Label(text, width=170)
+                            self.live[key] = ui.Label("", width=90, style=big)
+                            ui.Label(unit, style={"color": GRAY})
+                    self._title("Setpoints")
+                    self.sliders = {}
+                    for key, text in INJ_LABEL.items():
+                        lo, hi = pm.INJ_RANGE[key]
+                        with ui.HStack(height=26):
+                            ui.Label(f"{text} ({pm.INJ_UNITS[key]})", width=215)
+                            s = ui.FloatSlider(min=lo, max=hi, step=0.5)
+                            s.model.set_value(machine.setpoint[key])
+                            s.model.add_value_changed_fn(lambda mdl, k=key: self._set(k, mdl.as_float))
+                            self.sliders[key] = s
+                    with ui.HStack(height=26):
+                        ui.Label("Expected defect rate", width=215)
+                        self.expected = ui.Label("", style=big)
+                        ui.Button("Nominal", width=90, clicked_fn=self._nominal)
+                    self._title("Last shot")
+                    self.shot_title = ui.Label("no shot yet", height=24, style=big)
+                    self.shot = {}
+                    for key, text in (*INJ_LABEL.items(), ("cycle_time_s", "Cycle time")):
+                        with ui.HStack(height=22):
+                            ui.Label(text, width=215)
+                            self.shot[key] = ui.Label("-")
+                    self._title("Recent shots")
+                    self.count = ui.Label("", height=22)
+                    self.recent = [ui.Label("", height=20, style={"font_size": 15}) for _ in range(8)]
+        self._expected()
+
+    def _title(self, text):
+        ui = self.ui
+        ui.Spacer(height=4)
+        ui.Label(text, height=24, style={"color": GRAY, "font_size": 17})
+        ui.Line(height=2, style={"color": 0xFF555555})
+
+    def _toggle(self):
+        self.m.running = not self.m.running
+        self.run_button.text = "Stop" if self.m.running else "Start"
+
+    def _set(self, key, value):
+        self.m.setpoint[key] = float(value)
+        self._expected()
+
+    def _nominal(self):
+        for key, slider in self.sliders.items():
+            slider.model.set_value(pm.INJ_NOMINAL[key])
+
+    def _expected(self):
+        rate = pm.expected_defect_rate(self.m.setpoint, n=2000)
+        self.expected.text = f"{100 * rate:.1f} %"
+        self.expected.style = {"font_size": 20, "color": GREEN if rate < 0.03 else RED}
+
+    def update(self):
+        m = self.m
+        self.phase.text = "stopped" if m.phase == "idle" else m.phase.replace("_", " ")
+        self.progress.model.set_value(m.phase_progress)
+        for key, _, _ in LIVE_ROWS:
+            self.live[key].text = f"{m.live[key]:.1f}"
+        s = m.last_shot
+        if s is not None and s.shot_no != self._seen_shot:
+            self._seen_shot = s.shot_no
+            good = s.defect == "none"
+            self.shot_title.text = f"Shot {s.shot_no}:  {DEFECT_TEXT[s.defect]}"
+            self.shot_title.style = {"font_size": 20, "color": GREEN if good else RED}
+            for key in self.shot:
+                unit = "s" if key == "cycle_time_s" else pm.INJ_UNITS[key]
+                self.shot[key].text = f"{getattr(s, key):.1f} {unit}"
+            self.history.insert(0, s)
+            del self.history[8:]
+            rate = 1 - m.good_count / m.cycle_count
+            self.count.text = f"{m.cycle_count} shots, {m.cycle_count - m.good_count} defective ({100 * rate:.1f} %)"
+            for label, h in zip(self.recent, self.history):
+                label.text = (f"#{h.shot_no:<4} mold {h.mold_temp_c:5.1f}  hold {h.hold_pressure_mpa:5.1f}  "
+                              f"cool {h.cooling_time_s:4.1f}  cycle {h.cycle_time_s:5.1f}   {DEFECT_TEXT[h.defect]}")
+                label.style = {"font_size": 15, "color": WHITE if h.defect == "none" else RED}

@@ -1,0 +1,9 @@
+# analysis and data-layer environment (not needed inside Isaac Sim except asyncua)
+numpy
+pandas
+matplotlib
+jupyterlab
+asyncua>=3
+paho-mqtt>=2
+psycopg[binary]
+sqlalchemy
