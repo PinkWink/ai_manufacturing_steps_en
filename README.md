@@ -1,10 +1,10 @@
-# Appliance plant in Isaac Sim
+# ai_manufacturing_steps_en
 
-Code for the video course: a home-appliance production line (injection molding, visual inspection,
-painting) built step by step in Isaac Sim, connected with OPC UA, MQTT and VDA 5050, stored in
-TimescaleDB, and analyzed in Jupyter notebooks.
+Code for the PinkLAB video course on AI manufacturing with Isaac Sim: a home-appliance production
+line (injection molding, visual inspection, painting) is built step by step in Isaac Sim, connected
+with OPC UA, MQTT and VDA 5050, stored in TimescaleDB, and analyzed in Jupyter notebooks.
 
-(Working title. Course title and repository name are not final.)
+The repository grows with the episodes. Each factory step is one file you can run on its own.
 
 ## Three layers
 
