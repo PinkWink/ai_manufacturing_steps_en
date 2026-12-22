@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# One entry point for the course. Run it from anywhere:  ./scripts/plant <command>
+set -e
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$HERE"
+VENV="$HERE/.venv"
+ISAAC="${ISAACSIM_PATH:-$HOME/isaacsim}"
+COMPOSE="docker compose -f datalayer/docker-compose.yml"
+LOGS="$HERE/data/logs"
+
+usage() {
+  cat <<'USAGE'
+Usage: ./scripts/plant <command>
+
+  Factory (Isaac Sim)
+    step <n> [options]     run the factory of episode n, e.g.  ./scripts/plant step 4 --speed 5
+
+  Data layer
+    setup                  create .venv and install the Python packages (once)
+    up                     start MQTT broker, TimescaleDB and Grafana (docker)
+    down                   stop them (the stored data stays)
+    run [options]          run the plant without Isaac Sim, the gateway and the recorder
+                           --backfill 8   first produce the last 8 hours, then continue in real time
+    stop                   stop plant, gateway and recorder
+    status                 what is running, how many rows are stored
+
+  Analysis
+    notebook               open JupyterLab in notebooks/
+USAGE
+}
+
+need_venv() { [[ -x "$VENV/bin/python" ]] || { echo "No .venv yet. Run: ./scripts/plant setup" >&2; exit 1; }; }
+
+command="${1:-help}"; [[ $# -gt 0 ]] && shift
+case "$command" in
+  help|-h|--help) usage ;;
+  setup)
+    python3 -m venv "$VENV"
+    "$VENV/bin/pip" install -q -r requirements.txt
+    echo "ok: $("$VENV/bin/python" -V), packages installed in .venv" ;;
+  up)    $COMPOSE up -d ;;
+  down)  $COMPOSE down ;;
+  step)
+    n="$(printf '%02d' "$1")"; shift
+    file="$(ls factory/step${n}_*.py 2>/dev/null | head -n 1)"
+    [[ -n "$file" ]] || { echo "No factory step $n" >&2; exit 1; }
+    exec "$ISAAC/python.sh" "$file" "$@" ;;
+  run)
+    need_venv; mkdir -p "$LOGS"
+    "$HERE/scripts/stop_datalayer.sh"; sleep 1
+    nohup "$VENV/bin/python" -m datalayer.recorder  > "$LOGS/recorder.log" 2>&1 &
+    nohup "$VENV/bin/python" -m datalayer.run_plant "$@" > "$LOGS/plant.log" 2>&1 &
+    sleep 4
+    nohup "$VENV/bin/python" -m datalayer.gateway   > "$LOGS/gateway.log" 2>&1 &
+    sleep 2; echo "started: plant, gateway, recorder   logs: data/logs/" ;;
+  stop)  "$HERE/scripts/stop_datalayer.sh"; echo "stopped" ;;
+  status)
+    $COMPOSE ps --format '{{.Service}}: {{.Status}}'
+    for name in run_plant gateway recorder; do
+      pgrep -f -- "-m datalayer\.$name" > /dev/null && echo "$name: running" || echo "$name: not running"
+    done
+    docker exec appliance-plant-db-1 psql -U plant -d plant -tAc \
+      "SELECT 'shots: ' || count(*) FROM shots UNION ALL SELECT 'inspections: ' || count(*) FROM inspections
+       UNION ALL SELECT 'paint_panels: ' || count(*) FROM paint_panels UNION ALL SELECT 'tag_values: ' || count(*) FROM tag_values" ;;
+  notebook) need_venv; exec "$VENV/bin/jupyter" lab --notebook-dir="$HERE/notebooks" ;;
+  *) echo "Unknown command: $command" >&2; usage; exit 1 ;;
+esac

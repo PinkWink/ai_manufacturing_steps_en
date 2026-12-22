@@ -12,6 +12,7 @@ in a background thread, so the caller never waits for the network.
 import asyncio
 import datetime as dt
 import threading
+import time
 
 from asyncua import Server, ua
 
@@ -44,7 +45,7 @@ class PlantServer:
         self.nodes, self._written = {}, {}
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(target=self._loop.run_forever, daemon=True)
-        self._next_live = 0.0
+        self._next_live, self._next_sync = 0.0, 0.0
         self._incoming = []      # (apply function) for values a client wrote
         self._lock = threading.Lock()
 
@@ -93,6 +94,13 @@ class PlantServer:
         if plant.pump:
             eq = await areas["Utilities"].add_object(self.ns, tags.PUMP_ID)
             await self._group(eq, tags.PUMP_ID, "Process", {t: 0.0 for t in tags.PUMP_PROCESS}, tags.PUMP_PROCESS)
+        # event types, and one generator for each: the plant object is where clients listen
+        self.generators = {}
+        kinds = {str: ua.VariantType.String, int: ua.VariantType.Int32, float: ua.VariantType.Double}
+        for name, fields in tags.EVENT_TYPES.items():
+            etype = await self.server.create_custom_event_type(
+                self.ns, name, ua.NodeIds.BaseEventType, [(f, kinds[t]) for f, (_, t) in fields.items()])
+            self.generators[name] = await self.server.get_event_generator(etype.nodeid, plant_obj.nodeid)
         await self.server.start()
 
     async def _group(self, equipment_node, equipment, group, values, units=None, writable=()):
@@ -120,7 +128,9 @@ class PlantServer:
             if plant.pump:
                 changes += [((tags.PUMP_ID, "Process", t), plant.pump_live[k])
                             for t, (k, _) in tags.PUMP_PROCESS.items() if k in plant.pump_live]
-            self._sync_writable(changes)
+            if time.monotonic() >= self._next_sync:              # writable tags: twice per real second is enough
+                self._next_sync = time.monotonic() + 0.5
+                self._sync_writable(changes)
         for e in events:
             if e["type"] == "shot":
                 m = e["machine_id"]
@@ -138,8 +148,16 @@ class PlantServer:
                 changes += [((q, "LastPanel", "Result"), "pass" if e["defect"] == "none" else "fail"),
                             ((q, "LastPanel", "DefectType"), e["defect"]),
                             ((q, "LastPanel", "PanelNo"), e["panel_no"])]
-        if changes:
-            job = asyncio.run_coroutine_threadsafe(self._write(changes, stamp), self._loop)
+        happened = []
+        for e in events:
+            if e["type"] in tags.EVENT_OF:
+                e = dict(e, station_id=tags.INSPECTION_ID)
+                e.setdefault("result", "pass" if e.get("defect") == "none" else "fail")
+                e.setdefault("defect_type", e.get("defect"))
+                name = tags.EVENT_OF[e["type"]]
+                happened.append((name, {f: t(e[k]) for f, (k, t) in tags.EVENT_TYPES[name].items()}))
+        if changes or happened:
+            job = asyncio.run_coroutine_threadsafe(self._write(changes, stamp, happened), self._loop)
             job.add_done_callback(_report)
         with self._lock:
             incoming, self._incoming = self._incoming, []
@@ -156,8 +174,13 @@ class PlantServer:
             changes += [((tags.PAINT_ID, "Setpoints", t), plant.paint["setpoint"][k])
                         for t, (k, _) in tags.PAINT_SETPOINTS.items()]
 
-    async def _write(self, changes, stamp):
+    async def _write(self, changes, stamp, happened=()):
         stamp = stamp.astimezone(dt.timezone.utc) if stamp.tzinfo else stamp
+        for name, fields in happened:
+            generator = self.generators[name]
+            for field, value in fields.items():
+                setattr(generator.event, field, value)
+            await generator.trigger(time_attr=stamp, message=name)
         for key, value in changes:
             node = self.nodes[key]
             if key[1] in ("Setpoints",) or key[2] == "Running":

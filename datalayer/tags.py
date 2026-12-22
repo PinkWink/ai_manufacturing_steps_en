@@ -28,3 +28,17 @@ AREA = {**{m: "InjectionLine" for m in layout.MACHINE_IDS},
 
 def node_id(equipment, group, tag):
     return f"{equipment}.{group}.{tag}"
+
+
+# Things that happen are sent as OPC UA events: all fields of one event arrive together.
+# event type -> {field name: (key in the simulation event, type)}
+EVENT_TYPES = {
+    "ShotFinished": {"MachineId": ("machine_id", str), "ShotNo": ("shot_no", int),
+                     **{t: (k, float) for t, (k, _) in INJ_LAST_SHOT.items()}},
+    "PartInspected": {"StationId": ("station_id", str), "InspectNo": ("inspect_no", int),
+                      "MachineId": ("machine_id", str), "Result": ("result", str), "DefectType": ("defect_type", str)},
+    "PanelPainted": {"BoothId": ("booth_id", str), "PanelNo": ("panel_no", int),
+                     **{t: (k, float) for t, (k, _) in PAINT_SETPOINTS.items()},
+                     "Result": ("result", str), "DefectType": ("defect_type", str)},
+}
+EVENT_OF = dict(shot="ShotFinished", inspection="PartInspected", paint="PanelPainted")   # simulation event -> type

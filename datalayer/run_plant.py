@@ -28,6 +28,9 @@ def main():
     server = PlantServer(plant)
     server.start()
     print(f"OPC UA server at {server.endpoint}   plant time starts at {plant.start:%Y-%m-%d %H:%M:%S} UTC", flush=True)
+    if args.backfill:                    # give the gateway time to connect, or the first events have no listener
+        print("  waiting 10 s for OPC UA clients before the backfill starts", flush=True)
+        time.sleep(10)
     step, last, shown = 0.1, time.perf_counter(), 0
     try:
         while not args.hours or plant.t < args.hours * 3600:
