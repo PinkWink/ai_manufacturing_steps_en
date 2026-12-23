@@ -78,6 +78,7 @@ cd ai_manufacturing_steps_en
 
 - creates `.venv` in the repository and installs NumPy, pandas, Matplotlib, JupyterLab and the packages of the data layer
 - Isaac Sim does not use this environment: it brings its own Python
+- setup also puts the OPC UA package for Isaac Sim's Python into `.isaac_packages` (used from episode 8 on); the Isaac Sim folder itself is not changed
 
 ## 6. The plant command
 

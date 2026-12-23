@@ -3,7 +3,7 @@ numpy
 pandas
 matplotlib
 jupyterlab
-asyncua>=3
+asyncua==2.0.1
 paho-mqtt>=2
 psycopg[binary]
 sqlalchemy

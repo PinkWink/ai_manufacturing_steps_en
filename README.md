@@ -38,6 +38,7 @@ It is plain Python with NumPy and runs without Isaac Sim.
 | 5 | `factory/step05_three_machines.py` | three machines, the hydraulic unit, the conveyor |
 | 6 | `factory/step06_inspection.py` | visual inspection station and reject pusher |
 | 7 | `factory/step07_paint_booth.py` | paint booth: the line is complete |
+| 8 | `factory/step08_first_server.py` | the machine of episode 4 with a first OPC UA server |
 
 ## Episodes
 

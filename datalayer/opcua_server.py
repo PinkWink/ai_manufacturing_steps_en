@@ -104,7 +104,7 @@ class PlantServer:
         kinds = {str: ua.VariantType.String, int: ua.VariantType.Int32, float: ua.VariantType.Double}
         for name, fields in tags.EVENT_TYPES.items():
             etype = await self.server.create_custom_event_type(
-                self.ns, name, ua.NodeIds.BaseEventType, [(f, kinds[t]) for f, (_, t) in fields.items()])
+                self.ns, name, ua.ObjectIds.BaseEventType, [(f, kinds[t]) for f, (_, t) in fields.items()])
             self.generators[name] = await self.server.get_event_generator(etype.nodeid, plant_obj.nodeid)
         await self.server.start()
 
@@ -112,7 +112,7 @@ class PlantServer:
         folder = await equipment_node.add_object(self.ns, group)
         for tag, value in values.items():
             nid = ua.NodeId(tags.node_id(equipment, group, tag), self.ns)
-            node = await folder.add_variable_with_id(nid, ua.QualifiedName(tag, self.ns), _variant(value))
+            node = await folder.add_variable(nid, ua.QualifiedName(tag, self.ns), _variant(value))
             if units and tag in units and units[tag][1]:
                 await node.add_property(self.ns, "EngineeringUnit", units[tag][1])
             if tag in writable:
@@ -213,7 +213,7 @@ class PlantServer:
             elif self._written.get(key) == value and key[1] in ("Status",):
                 continue                                         # unchanged status: nothing to send
             self._written[key] = value
-            await node.write_data_value(ua.DataValue(_variant(value), SourceTimestamp=stamp, ServerTimestamp=stamp))
+            await node.write_value(ua.DataValue(_variant(value), SourceTimestamp=stamp, ServerTimestamp=stamp))
 
     def _queue_incoming(self, key, value):
         plant, (equipment, group, tag) = self.plant, key

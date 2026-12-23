@@ -51,13 +51,13 @@ class Gateway:
         self.mqtt.loop_start()
         async with Client(tags.ENDPOINT) as client:
             self.ns = await client.get_namespace_index(tags.NAMESPACE)
-            plant = await client.nodes.objects.get_child_from_string(f"{self.ns}:AppliancePlant")
+            plant = await client.nodes.objects.get_child(f"{self.ns}:AppliancePlant")
             live = [n for n in await self._find_variables(plant) if n.nodeid.Identifier.split(".")[1] in LIVE_GROUPS]
-            types = {name: await client.nodes.base_event_type.get_child_from_string(f"{self.ns}:{name}")
+            types = {name: await client.nodes.base_event_type.get_child(f"{self.ns}:{name}")
                      for name in EVENT_KINDS}
             self.event_names = {node.nodeid: name for name, node in types.items()}
             subscription = await client.create_subscription(200, self)
-            await subscription.subscribe_data_change_many(live, queuesize=1000)
+            await subscription.subscribe_data_change(live, queuesize=1000)
             await subscription.subscribe_events(plant.nodeid, [n.nodeid for n in types.values()], queuesize=10000)
             print(f"gateway: {len(live)} tags and {len(types)} event types  "
                   f"{tags.ENDPOINT} -> mqtt://{MQTT_HOST}:{MQTT_PORT}", flush=True)
