@@ -39,6 +39,20 @@ It is plain Python with NumPy and runs without Isaac Sim.
 | 6 | `factory/step06_inspection.py` | visual inspection station and reject pusher |
 | 7 | `factory/step07_paint_booth.py` | paint booth: the line is complete |
 
+## Episodes
+
+Each episode has a guide with its commands and tables.
+
+| Episode | Guide |
+|---|---|
+| 2 | [Setting Up: Isaac Sim, the Repository and Jupyter](episodes/02_setting_up/README.md) |
+| 3 | [An Empty Factory](episodes/03_empty_factory/README.md) |
+| 4 | [The Injection Molding Machine](episodes/04_injection_machine/README.md) |
+| 5 | [Three Machines, a Hydraulic Unit and a Conveyor](episodes/05_three_machines/README.md) |
+| 6 | [The Visual Inspection Station](episodes/06_inspection/README.md) |
+| 7 | [The Paint Booth](episodes/07_paint_booth/README.md) |
+| 22 | [Looking at the Process](episodes/22_looking_at_the_process/README.md) |
+
 ## Requirements
 
 - Ubuntu 24.04, NVIDIA RTX GPU, Isaac Sim 5.1 (factory layer)
