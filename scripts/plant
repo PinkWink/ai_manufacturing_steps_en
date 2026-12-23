@@ -18,6 +18,9 @@ Usage: ./scripts/plant <command>
   OPC UA
     browse [options]       print the address space of the running server as a tree
                            --watch IMM-01   the values below IMM-01, every second
+                           --depth 3        only the first three levels
+                           --under PB-01    only the tree below PB-01
+                           --types          data types instead of NodeIds
 
   Data layer
     setup                  create .venv and install the Python packages (once)
