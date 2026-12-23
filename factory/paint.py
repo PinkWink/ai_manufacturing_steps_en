@@ -10,7 +10,7 @@ PRIMER, PAINTED = (0.55, 0.56, 0.58), (0.93, 0.94, 0.95)
 
 def views():
     return {"paint": ((13.5, -9.5, 4.2), (13.5, 1.0, 1.8)),               # the booth from the front
-            "guns": ((SPRAY_X + 0.2, -3.6, 2.4), (SPRAY_X, 1.0, 1.7)),    # through the glass, at the spray guns
+            "guns": ((SPRAY_X + 3.4, -3.4, 2.9), (SPRAY_X - 0.2, 0.9, 1.5)),  # through the glass, at the spray guns
             "exit": ((20.8, -3.8, 2.5), (17.2, 1.0, 1.7))}                # the painted panels as they leave
 
 
@@ -23,8 +23,8 @@ class Panel:
         self.sheet = kit.box(path + "/Sheet", (0.75, 0.03, 1.2), color=PRIMER)
         self.sag = kit.group(path + "/Sag")                        # paint that ran down
         for j, (dx, h) in enumerate(((-0.2, 0.34), (-0.05, 0.5), (0.16, 0.28))):
-            kit.box(path + f"/Sag/Run{j}", (0.05, 0.006, h), (dx, -0.018, -0.2 - h / 2 + 0.25), color=(0.74, 0.75, 0.77))
-            kit.sphere(path + f"/Sag/Drop{j}", 0.035, (dx, -0.018, -0.2 - h + 0.25), color=(0.74, 0.75, 0.77),
+            kit.box(path + f"/Sag/Run{j}", (0.05, 0.006, h), (dx, -0.018, -0.2 - h / 2 + 0.25), color=(0.56, 0.58, 0.62))
+            kit.sphere(path + f"/Sag/Drop{j}", 0.035, (dx, -0.018, -0.2 - h + 0.25), color=(0.56, 0.58, 0.62),
                        scale=(1, 0.3, 1.3))
         self.pinhole = kit.group(path + "/Pinholes")               # tiny craters
         for j, (dx, dz) in enumerate(((-0.22, 0.3), (0.1, 0.38), (0.25, 0.05), (-0.08, -0.12), (0.18, -0.35), (-0.25, -0.3))):
@@ -59,11 +59,11 @@ class PaintBoothView:
                 k.box(p + f"/Corner{j}{s}", (0.12, 0.12, 3.3), (x, y, 1.7), mat=frame)
         k.box(p + "/ExhaustDuct", (0.7, 0.7, 1.4), (cx, RAIL_Y + 1.1, 4.1), mat=steel)
         self.guns, self.sprays = [], []
-        mist = k.material((1.0, 1.0, 1.0), rough=1.0, opacity=0.35, emissive=(0.9, 0.9, 0.9))
+        mist = k.material((1.0, 1.0, 1.0), rough=1.0, opacity=0.14, emissive=(0.5, 0.5, 0.5))
         for j, dx in enumerate((-0.5, 0.5)):                       # two guns spray from the front
             k.box(p + f"/GunStand{j}", (0.1, 0.1, 1.6), (SPRAY_X + dx, RAIL_Y - 1.05, 0.8), mat=steel)
             k.cylinder(p + f"/Gun{j}", 0.05, 0.3, (SPRAY_X + dx, RAIL_Y - 0.9, 1.65), axis="Y", mat=steel)
-            self.sprays.append(k.cone(p + f"/Spray{j}", 0.42, 0.7, (SPRAY_X + dx, RAIL_Y - 0.4, 1.65), mat=mist,
+            self.sprays.append(k.cone(p + f"/Spray{j}", 0.3, 0.7, (SPRAY_X + dx, RAIL_Y - 0.4, 1.65), mat=mist,
                                       rot=(90, 0, 0)))
         self.free = [Panel(k, p + f"/Panels/Panel{j:02d}") for j in range(pool)]
         self.flying, self.spawned = [], 0
