@@ -63,6 +63,7 @@ Each episode has a guide with its commands and tables.
 | 13 | [MQTT Basics](episodes/13_mqtt_basics/README.md) |
 | 14 | [Topic Design and Events](episodes/14_topic_design/README.md) |
 | 15 | [Storing Data in TimescaleDB](episodes/15_timescaledb/README.md) |
+| 16 | [A Live Dashboard with Grafana](episodes/16_grafana/README.md) |
 | 22 | [Looking at the Process](episodes/22_looking_at_the_process/README.md) |
 
 ## Requirements
