@@ -17,7 +17,7 @@ def views(x):
     """Camera views for the machine standing at x."""
     return {"machine": ((x - 4.6, -2.2, 3.9), (x + 0.3, 3.2, 1.4)),
             "mold": ((x - 2.9, 0.6, 2.5), (x + 0.1, 2.9, 1.5)),
-            "side": ((x - 6.8, 0.6, 2.6), (x, 3.6, 1.4))}
+            "part": ((x - 1.9, -1.9, 2.1), (x, 0.1, 0.85))}
 
 
 class Part:
@@ -56,8 +56,8 @@ class InjectionMachineView:
         self._last_phase = None
         self._build(kit, f"/World/{machine_id.replace('-', '_')}", output_table)
         if labels:
-            labels.add(machine_id, machine_id, (x, 4.2, 3.95), 22)
-            labels.add(machine_id + "/phase", "", (x, 4.2, 3.55), 16, (0.6, 0.95, 1.0))
+            labels.add(machine_id, machine_id, (x, 4.2, 4.05), 28)
+            labels.add(machine_id + "/phase", "", (x, 4.2, 3.6), 22, (0.75, 1.0, 1.0))
 
     def _build(self, k, p, output_table):
         x = self.x

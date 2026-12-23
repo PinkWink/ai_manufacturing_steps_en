@@ -11,10 +11,16 @@ LIVE_ROWS = (("mold_temp_c", "Mold temperature", "degC"), ("melt_temp_c", "Melt 
 DEFECT_TEXT = dict(none="GOOD", flow_mark="FLOW MARK", sink_mark="SINK MARK", short_shot="SHORT SHOT")
 
 
+# conditions worth trying: name on the button -> setpoints that differ from nominal
+TRY = (("Short cooling", dict(cooling_time_s=22.0)),
+       ("Cold mold", dict(mold_temp_c=53.0)),
+       ("Low pressure", dict(inj_pressure_mpa=78.0, melt_temp_c=218.0)))
+
+
 class InjectionPanel:
     """Shows one machine: phase, live values, setpoint sliders and the last shots."""
 
-    def __init__(self, machine, args):
+    def __init__(self, machine, args, views=None, set_view=None):
         import omni.ui as ui
         self.ui, self.m, self.args = ui, machine, args
         self.history = []
@@ -24,6 +30,11 @@ class InjectionPanel:
         with self.window.frame:
             with ui.ScrollingFrame():
                 with ui.VStack(spacing=6, height=0):
+                    if views:
+                        with ui.HStack(height=28, spacing=4):
+                            ui.Label("View", width=60)
+                            for name in views:
+                                ui.Button(name.capitalize(), clicked_fn=lambda n=name: set_view(n))
                     self._title("Cycle")
                     with ui.HStack(height=26):
                         ui.Label("Phase", width=170)
@@ -52,6 +63,10 @@ class InjectionPanel:
                             s.model.set_value(machine.setpoint[key])
                             s.model.add_value_changed_fn(lambda mdl, k=key: self._set(k, mdl.as_float))
                             self.sliders[key] = s
+                    with ui.HStack(height=28, spacing=4):
+                        ui.Label("Try", width=60)
+                        for name, change in TRY:
+                            ui.Button(name, clicked_fn=lambda c=change: self._try(c))
                     with ui.HStack(height=26):
                         ui.Label("Expected defect rate", width=215)
                         self.expected = ui.Label("", style=big)
@@ -85,6 +100,10 @@ class InjectionPanel:
     def _nominal(self):
         for key, slider in self.sliders.items():
             slider.model.set_value(pm.INJ_NOMINAL[key])
+
+    def _try(self, change):
+        for key, slider in self.sliders.items():                   # moving a slider also sets the machine
+            slider.model.set_value(change.get(key, pm.INJ_NOMINAL[key]))
 
     def _expected(self):
         rate = pm.expected_defect_rate(self.m.setpoint, n=2000)

@@ -33,7 +33,7 @@ VIEWS.update(views(x))
 fa.set_camera(*VIEWS["machine"])
 panel = None
 if not args.headless:
-    panel = InjectionPanel(machine, args)
+    panel = InjectionPanel(machine, args, views=views(x), set_view=lambda name: fa.set_camera(*VIEWS[name]))
     fa.hide_editor_windows(panel.window)
 
 
