@@ -14,7 +14,7 @@ def views():
     return {"path": ((-3.5, -22.0, 11.0), (-3.5, -0.2, 0.3)),
             "pick": ((11.2, -7.4, 3.6), (6.6, -2.2, 0.4)),
             "drop": ((-9.0, -9.0, 3.8), (-14.2, -3.6, 0.4)),
-            "top": ((-3.5, -4.5, 30.0), (-3.5, -3.6, 0.0))}
+            "top": ((-3.5, -19.5, 15.5), (-3.5, -5.0, 0.0))}        # steep, from just below the roof       # steep, but below the roof
 
 
 class MobileRobotView:
