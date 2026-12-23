@@ -66,11 +66,17 @@ gateway: 52 tags and 4 event types  opc.tcp://127.0.0.1:4840/plant -> mqtt://127
 | `plant/+/+/events/alarm` | only the alarms |
 
 - the payload is JSON: `{"time": "...", "value": 52.0}`; the time is the source timestamp of OPC UA, plant time
+- `mqtt sub` prints such a payload as one short line: the plant time, the topic, the value. `--raw` prints the JSON as it was sent
 
 ## 5. Values: retained or not
 
 ```bash
 ./scripts/plant mqtt sub "plant/+/IMM-02/Setpoints/#"
+```
+
+```
+08:00:00  plant/InjectionLine/IMM-02/Setpoints/MoldTemperature   60.00  [retained]
+08:00:00  plant/InjectionLine/IMM-02/Setpoints/MeltTemperature   230.00  [retained]
 ```
 
 - six lines at once, each marked `[retained]`: the setpoints of `IMM-02` as they are now

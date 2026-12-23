@@ -6,9 +6,12 @@
     python -m datalayer.mqtt_tool pub demo/line/speed 5 --qos 1       the broker confirms it
     python -m datalayer.mqtt_tool sub "demo/#" --id listener --qos 1  a subscriber the broker remembers
     python -m datalayer.mqtt_tool device press-1                      online now; the broker says "offline" if it dies
+    python -m datalayer.mqtt_tool sub "plant/#" --raw                 JSON payloads as they are sent (default: one short line)
 """
 import argparse
+import json
 import os
+import shutil
 import time
 
 import paho.mqtt.client as mqtt
@@ -30,6 +33,24 @@ def new_client(client_id="", keep_session=False, keepalive_s=60):
     return client
 
 
+def short(topic, payload, retained):
+    """One line for a JSON payload of the plant: the value or the fields, and the plant time. None if it is not JSON."""
+    try:
+        data = json.loads(payload)
+        stamp = data.pop("time")[11:19]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+    if set(data) == {"value"}:
+        v = data["value"]
+        text, topic = (f"{v:.2f}" if isinstance(v, float) else str(v)), f"{topic:<54}"
+    else:
+        text = "  ".join(f"{k}={v}" for k, v in data.items() if k not in ("machine_id", "station_id", "booth_id") or "events" not in topic)
+        topic += " "                                                       # an event: no column, more room for its fields
+    line = f"{stamp}  {topic} {text}" + ("  [retained]" if retained else "")
+    width = shutil.get_terminal_size((100, 24)).columns
+    return line if len(line) <= width else line[:width - 1] + "…"
+
+
 def sub(args):
     client = new_client(args.id, keep_session=bool(args.id))               # with a name the broker keeps the session
 
@@ -39,6 +60,10 @@ def sub(args):
         print(f"subscribed to {args.topic}  qos {args.qos}{again}   Ctrl+C stops", flush=True)
 
     def on_message(client, userdata, message):
+        line = None if args.raw else short(message.topic, message.payload, message.retain)
+        if line:
+            print(line, flush=True)
+            return
         mark = "  [retained]" if message.retain else ""
         print(f"{time.strftime('%H:%M:%S')}  {message.topic:<28} {message.payload.decode(errors='replace')}   qos {message.qos}{mark}", flush=True)
 
@@ -85,6 +110,7 @@ def main():
     s = commands.add_parser("sub")
     s.add_argument("topic")
     s.add_argument("--qos", type=int, default=0, choices=(0, 1, 2))
+    s.add_argument("--raw", action="store_true", help="print JSON payloads as they are, not as one short line")
     s.add_argument("--id", default="", help="a client name: the broker then keeps the subscription while the client is away")
     q = commands.add_parser("pub")
     q.add_argument("topic")

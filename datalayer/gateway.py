@@ -16,6 +16,7 @@ The gateway only passes data on. Orders to the plant (write, call) stay in OPC U
 import asyncio
 import json
 import logging
+import sys
 
 import paho.mqtt.client as mqtt
 from asyncua import Client, ua
@@ -85,7 +86,8 @@ class Gateway:
             while True:
                 await asyncio.sleep(30)
                 await client.check_connection()
-                print(f"gateway: {self.sent['live']} live values, {self.sent['events']} events sent", flush=True)
+                if not sys.stdout.isatty():                                # a line for the log file; a terminal stays quiet
+                    print(f"gateway: {self.sent['live']} live values, {self.sent['events']} events sent", flush=True)
 
     async def _find_variables(self, node):
         """Walk the address space below node and collect every tag (a variable with a dotted NodeId)."""
