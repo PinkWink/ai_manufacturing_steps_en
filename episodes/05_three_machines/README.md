@@ -71,7 +71,7 @@ git pull
 | Button | Pump age | What you see |
 |---|---|---|
 | New pump | 0 h | RMS about 0.24 g, kurtosis about 2, lamp green |
-| Worn bearing | 1400 h | RMS about 0.4 g, kurtosis about 4, lamp amber |
+| Worn bearing | 1400 h | RMS about 0.4 g, kurtosis 3 to 4, lamp amber |
 | Near failure | 1480 h | RMS about 0.7 g, oil 5 degC hotter, current 1.5 A higher, lamp red, the pump shakes |
 
 - the bearing is built to last 1500 h; the damage grows in the last 20 % of that life
