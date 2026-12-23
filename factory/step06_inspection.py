@@ -15,7 +15,7 @@ from factory import hydraulic, inspection  # noqa: E402
 from factory.conveyor import ConveyorView  # noqa: E402
 from factory.hall import VIEWS, build_hall  # noqa: E402
 from factory.injection import InjectionMachineView, views  # noqa: E402
-from factory.panels import LinePanel  # noqa: E402
+from factory.panels import DEFECT_TEXT, LinePanel  # noqa: E402
 from factory.shapes import Kit  # noqa: E402
 from plant import layout  # noqa: E402
 from plant.sim import Plant  # noqa: E402
@@ -34,21 +34,25 @@ inspection_view = inspection.InspectionView(kit, labels)
 VIEWS.update(views(layout.MACHINE_X["IMM-02"]))
 VIEWS.update(hydraulic.views())
 VIEWS.update(inspection.views())
-VIEWS["line"] = ((-3.0, -11.5, 6.5), (-3.0, 2.5, 1.0))
+VIEWS["line"] = ((-2.5, -17.5, 8.0), (-2.5, 1.2, 0.8))
 VIEWS["belt"] = ((3.5, -5.0, 3.2), (-1.0, 0.3, 0.8))
 fa.set_camera(*VIEWS["line"])
 panel = None
 if not args.headless:
-    panel = LinePanel(plant, args)
+    buttons = ("line", "inspection", "camera", "reject")
+    panel = LinePanel(plant, args, buttons, lambda name: fa.set_camera(*VIEWS[name]), inspection=inspection_view, compact=True)
     fa.hide_editor_windows(panel.window)
 
 
 def tick(dt):
     events = plant.step(dt)
     for event in events:
-        if event["type"] == "inspection":
-            print(f"{event['time']:%H:%M:%S}  inspection {event['inspect_no']:>3}  {event['machine_id']}  "
-                  f"{event['result']:<4}  {event['defect_type']}", flush=True)
+        if event["type"] == "shot":
+            print(f"{event['time']:%H:%M:%S}  {event['machine_id']}  shot {event['shot_no']:>3}  "
+                  f"cycle {event['cycle_time_s']:.1f} s  ->  {DEFECT_TEXT[event['defect']]}", flush=True)
+        elif event["type"] == "inspection":
+            print(f"{event['time']:%H:%M:%S}  VI-01   part {event['inspect_no']:>3}  from {event['machine_id']}  ->  "
+                  f"{'pass' if event['result'] == 'pass' else 'FAIL  ' + event['defect_type']}", flush=True)
     for view, machine in zip(machine_views, plant.machines):
         view.update(machine)
     conveyor.update(plant, dt)

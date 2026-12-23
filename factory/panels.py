@@ -137,16 +137,21 @@ class InjectionPanel:
                 label.style = {"font_size": 15, "color": WHITE if h.defect == "none" else RED}
 
 
+# machine, name on the button, setpoints that differ from nominal
+MACHINE_TRY = (("IMM-03", "Short cooling", dict(cooling_time_s=22.0)),
+               ("IMM-02", "Cold mold", dict(mold_temp_c=52.0)))
 PUMP_TRY = (("New pump", 0.0), ("Worn bearing", 1400.0), ("Near failure", 1480.0))     # button -> pump age in hours
 
 
 class LinePanel:
     """Shows the whole injection line: every machine in one row, the hydraulic unit and the conveyor."""
 
-    def __init__(self, plant, args, views=None, set_view=None):
+    def __init__(self, plant, args, views=None, set_view=None, inspection=None, compact=False):
+        """inspection: the InspectionView, from episode 6 on. compact: fewer rows per machine and for the pump,
+        to make room for the stations that later episodes add."""
         import omni.ui as ui
         from plant import layout
-        self.ui, self.plant, self.args = ui, plant, args
+        self.ui, self.plant, self.args, self.inspection = ui, plant, args, inspection
         self.window = ui.Window("Injection line", width=500, height=1000)
         big = {"font_size": 18}
         with self.window.frame:
@@ -173,44 +178,77 @@ class LinePanel:
                             ui.Label("Phase", width=120)
                             row["phase"] = ui.Label("", width=130, style={"color": CYAN, **big})
                             row["bar"] = ui.ProgressBar(height=16)
-                        with ui.HStack(height=22):
-                            ui.Label("Mold / melt", width=120)
-                            row["temps"] = ui.Label("")
-                        with ui.HStack(height=22):
-                            ui.Label("Pressure", width=120)
-                            row["pressure"] = ui.Label("")
+                        if not compact:
+                            with ui.HStack(height=22):
+                                ui.Label("Mold / melt", width=120)
+                                row["temps"] = ui.Label("")
+                            with ui.HStack(height=22):
+                                ui.Label("Pressure", width=120)
+                                row["pressure"] = ui.Label("")
+                        else:
+                            with ui.HStack(height=22):
+                                ui.Label("Setpoints", width=120)
+                                row["setpoint"] = ui.Label("nominal")
                         with ui.HStack(height=22):
                             ui.Label("Shots", width=120)
                             row["shots"] = ui.Label("", width=190)
                             row["last"] = ui.Label("-", style=big)
+                    if inspection is not None:
+                        with ui.HStack(height=28, spacing=4):
+                            ui.Label("Try", width=60)
+                            for mid, name, change in MACHINE_TRY:
+                                if mid in self.rows:
+                                    ui.Button(f"{mid}: {name.lower()}", clicked_fn=lambda m=mid, c=change: self._machine_try(m, c))
+                            ui.Button("Nominal", width=80, clicked_fn=self._machines_nominal)
                     if plant.pump:
                         _title(ui, "Hydraulic unit HU-01")
                         self.pump = {}
                         for key, text, unit in (("pressure_mpa", "Pressure", "MPa"), ("oil_temp_c", "Oil temperature", "degC"),
                                                 ("motor_current_a", "Motor current", "A"),
                                                 ("vibration_rms_g", "Vibration RMS", "g"),
-                                                ("vibration_kurtosis", "Vibration kurtosis", "")):
+                                                ("vibration_kurtosis", "Vibration kurtosis", ""))[:4 if compact else 5]:
                             with ui.HStack(height=22):
                                 ui.Label(text, width=160)
                                 self.pump[key] = ui.Label("", width=90, style=big)
                                 ui.Label(unit, style={"color": GRAY})
-                        with ui.HStack(height=22):
-                            ui.Label("Pump age", width=160)
-                            self.age = ui.Label("", style=big)
-                        with ui.HStack(height=28, spacing=4):
-                            ui.Label("Try", width=60)
-                            for name, age in PUMP_TRY:
-                                ui.Button(name, clicked_fn=lambda a=age: self._pump_age(a))
+                        self.age = None
+                        if not compact:
+                            with ui.HStack(height=22):
+                                ui.Label("Pump age", width=160)
+                                self.age = ui.Label("", style=big)
+                            with ui.HStack(height=28, spacing=4):
+                                ui.Label("Try", width=60)
+                                for name, age in PUMP_TRY:
+                                    ui.Button(name, clicked_fn=lambda a=age: self._pump_age(a))
                     _title(ui, "Conveyor")
-                    with ui.HStack(height=22):
-                        ui.Label("Belt speed", width=160)
-                        ui.Label(f"{layout.BELT_SPEED:.2f} m/s", style=big)
+                    if not compact:
+                        with ui.HStack(height=22):
+                            ui.Label("Belt speed", width=160)
+                            ui.Label(f"{layout.BELT_SPEED:.2f} m/s", style=big)
                     with ui.HStack(height=22):
                         ui.Label("Parts on the belt", width=160)
                         self.belt = ui.Label("", style=big)
-                    with ui.HStack(height=22):
-                        ui.Label("Ride to the end", width=160)
-                        ui.Label("   ".join(f"{layout.travel_time_s(m.id, layout.BELT_END_X):.0f} s" for m in plant.machines))
+                    if not compact:
+                        with ui.HStack(height=22):
+                            ui.Label("Ride to the end", width=160)
+                            ui.Label("   ".join(f"{layout.travel_time_s(m.id, layout.BELT_END_X):.0f} s" for m in plant.machines))
+                    if inspection is not None:
+                        _title(ui, "Inspection VI-01")
+                        self.insp = {}
+                        for key, text in (("count", "Inspected"), ("failed", "Failed"), ("rejected", "Rejected"), ("last", "Last part")):
+                            with ui.HStack(height=22):
+                                ui.Label(text, width=160)
+                                self.insp[key] = ui.Label("-", style=big)
+                        with ui.HStack(height=22):
+                            ui.Label("Shot to inspection", width=160)
+                            ui.Label("   ".join(f"{layout.travel_time_s(m.id):.0f} s" for m in plant.machines))
+
+    def _machine_try(self, machine_id, change):
+        self.plant.machine(machine_id).setpoint.update(change)
+
+    def _machines_nominal(self):
+        for m in self.plant.machines:
+            m.setpoint.update(pm.INJ_NOMINAL)
 
     def _pump_age(self, age_h):
         self.plant.pump.age_h = age_h
@@ -223,8 +261,13 @@ class LinePanel:
             row = self.rows[m.id]
             row["phase"].text = "stopped" if m.phase == "idle" else m.phase.replace("_", " ")
             row["bar"].model.set_value(m.phase_progress)
-            row["temps"].text = f"{m.live['mold_temp_c']:.1f} / {m.live['melt_temp_c']:.1f} degC"
-            row["pressure"].text = f"{m.live['pressure_mpa']:.1f} MPa"
+            if "temps" in row:
+                row["temps"].text = f"{m.live['mold_temp_c']:.1f} / {m.live['melt_temp_c']:.1f} degC"
+                row["pressure"].text = f"{m.live['pressure_mpa']:.1f} MPa"
+            else:
+                changed = [f"{INJ_LABEL[k].lower()} {v:g} {pm.INJ_UNITS[k]}" for k, v in m.setpoint.items() if v != pm.INJ_NOMINAL[k]]
+                row["setpoint"].text = ",  ".join(changed) or "nominal"
+                row["setpoint"].style = {"color": 0xFF22AAFF if changed else WHITE}
             row["shots"].text = f"{m.cycle_count}   ({m.cycle_count - m.good_count} defective)"
             if m.last_shot:
                 good = m.last_shot.defect == "none"
@@ -236,8 +279,21 @@ class LinePanel:
                     label.text = f"{plant.pump_live[key]:.2f}"
             rms = plant.pump_live.get("vibration_rms_g", 0.0)
             self.pump["vibration_rms_g"].style = {"font_size": 18, "color": GREEN if rms < pm.PUMP_RMS_WARN else 0xFF22AAFF if rms < pm.PUMP_RMS_ALARM else RED}
-            self.age.text = f"{plant.pump.age_h:,.0f} h of {plant.pump.life_h:,.0f} h"
+            if self.age:
+                self.age.text = f"{plant.pump.age_h:,.0f} h of {plant.pump.life_h:,.0f} h"
         self.belt.text = f"{len(plant.parts)}"
+        v = self.inspection
+        if v is not None:
+            n = plant.inspect_no
+            self.insp["count"].text = f"{n}"
+            self.insp["failed"].text = f"{v.failed}" + (f"   ({100 * v.failed / n:.1f} %)" if n else "")
+            self.insp["failed"].style = {"font_size": 18, "color": RED if v.failed else WHITE}
+            self.insp["rejected"].text = f"{v.rejected}"
+            if v.last:
+                e = v.last
+                good = e["result"] == "pass"
+                self.insp["last"].text = f"#{e['inspect_no']}  {e['machine_id']}  " + ("PASS" if good else "FAIL  " + DEFECT_TEXT[e["defect_type"]])
+                self.insp["last"].style = {"font_size": 18, "color": GREEN if good else RED}
 
 
 def _title(ui, text):

@@ -11,6 +11,7 @@ CAMERA_PATH = "/World/Inspection/Camera"
 def views():
     x = layout.INSPECT_X
     return {"inspection": ((x + 3.7, -6.0, 4.6), (x + 0.4, 0.3, 0.9)),
+            "camera": ((x, -0.02, 2.0), (x, 0.0, SET_DOWN_Z)),               # what the camera of the station sees
             "reject": ((layout.REJECT_X + 2.6, -5.2, 3.0), (layout.REJECT_X, -0.6, 0.7))}
 
 
@@ -51,7 +52,7 @@ class InspectionView:
             k.box(f"/World/Reject/Bin/Wall{j}", (wx, wy, sz), (rx + dx, by + dy, sz / 2), mat=red)
         self.flash = self.push = 0.0
         self.failed = self.rejected = 0
-        self._last = None
+        self.last = None
         if labels:
             labels.add(station_id, station_id, (x, 0, 3.25), 20)
             labels.add(station_id + "/result", "", (x, 0, 2.9), 16, (0.7, 1.0, 0.7))
@@ -60,7 +61,7 @@ class InspectionView:
     def update(self, plant, events, dt):
         for e in events:
             if e["type"] == "inspection":
-                self._last, self.flash = e, 1.5
+                self.last, self.flash = e, 1.5
                 self.failed += e["result"] == "fail"
         # the pusher fires when a failed part reaches it
         for part in plant.parts:
@@ -69,13 +70,13 @@ class InspectionView:
                 self.rejected += 1
         self.flash = max(self.flash - dt, 0.0)
         self.push = max(self.push - dt, 0.0)
-        result = self._last["result"] if self._last and self.flash > 0 else None
+        result = self.last["result"] if self.last and self.flash > 0 else None
         self.lamp_pass.color(GREEN if result == "pass" else DARK)
         self.lamp_fail.color(RED if result == "fail" else DARK)
         stroke = 1.0 - abs(self.push - 0.5) * 2.0 if self.push > 0 else 0.0          # out and back in one second
         self.pusher.pos(layout.REJECT_X, 0.62 - 0.9 * stroke, SET_DOWN_Z + 0.12)
-        if self.labels and self._last:
-            e = self._last
+        if self.labels and self.last:
+            e = self.last
             text = f"#{e['inspect_no']}  {e['machine_id']}  " + ("PASS" if e["result"] == "pass" else e["defect_type"].upper())
             self.labels.set(self.id + "/result", text)
             self.labels.set("reject", f"rejected: {self.rejected}")
