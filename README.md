@@ -55,6 +55,7 @@ Each episode has a guide with its commands and tables.
 | 7 | [The Paint Booth](episodes/07_paint_booth/README.md) |
 | 8 | [OPC UA and Our First Server](episodes/08_first_server/README.md) |
 | 9 | [Designing Tags for the Whole Line](episodes/09_designing_tags/README.md) |
+| 10 | [Read and Subscribe](episodes/10_read_and_subscribe/README.md) |
 | 22 | [Looking at the Process](episodes/22_looking_at_the_process/README.md) |
 
 ## Requirements

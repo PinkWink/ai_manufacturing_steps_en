@@ -21,6 +21,10 @@ Usage: ./scripts/plant <command>
                            --depth 3        only the first three levels
                            --under PB-01    only the tree below PB-01
                            --types          data types instead of NodeIds
+    read <tag> ...         read tags once, e.g.  ./scripts/plant read IMM-01.Process.Pressure
+    subscribe <tag> ...    be told when tags change;  Ctrl+C stops
+                           --period 5000    publishing interval in ms (default 1000)
+                           --queue 10       values kept for each tag between two messages (default 1)
 
   Data layer
     setup                  create .venv and install the Python packages (once)
@@ -76,6 +80,7 @@ case "$command" in
       "SELECT 'shots: ' || count(*) FROM shots UNION ALL SELECT 'inspections: ' || count(*) FROM inspections
        UNION ALL SELECT 'paint_panels: ' || count(*) FROM paint_panels UNION ALL SELECT 'tag_values: ' || count(*) FROM tag_values" ;;
   browse) need_venv; exec "$VENV/bin/python" -m datalayer.browse "$@" ;;
+  read|subscribe) need_venv; exec "$VENV/bin/python" -m datalayer.client "$command" "$@" ;;
   notebook) need_venv; exec "$VENV/bin/jupyter" lab --notebook-dir="$HERE/notebooks" ;;
   *) echo "Unknown command: $command" >&2; usage; exit 1 ;;
 esac

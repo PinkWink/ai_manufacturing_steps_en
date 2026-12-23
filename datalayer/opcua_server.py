@@ -99,8 +99,8 @@ class PlantServer:
         if plant.pump:
             eq = await areas["Utilities"].add_object(self.ns, tags.PUMP_ID)
             await self._group(eq, tags.PUMP_ID, "Process", {t: 0.0 for t in tags.PUMP_PROCESS}, tags.PUMP_PROCESS)
-        # event types, and one generator for each: the plant object is where clients listen
-        self.generators = {}
+        await self._stamp_start_values()
+        self.generators = {}             # event types, and one generator for each: the plant object is where clients listen
         kinds = {str: ua.VariantType.String, int: ua.VariantType.Int32, float: ua.VariantType.Double}
         for name, fields in tags.EVENT_TYPES.items():
             etype = await self.server.create_custom_event_type(
@@ -230,3 +230,10 @@ class PlantServer:
                 plant.machine(equipment).setpoint[k] = min(max(float(value), lo), hi)
         with self._lock:
             self._incoming.append(apply)
+
+    async def _stamp_start_values(self):
+        """The start values get the time of the plant too, so no tag shows the clock of the computer."""
+        stamp = self.plant.now
+        stamp = stamp.astimezone(dt.timezone.utc) if stamp.tzinfo else stamp
+        for key, node in self.nodes.items():
+            await node.write_value(ua.DataValue(_variant(self._written[key]), SourceTimestamp=stamp, ServerTimestamp=stamp))
