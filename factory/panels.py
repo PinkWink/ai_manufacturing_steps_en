@@ -13,8 +13,8 @@ DEFECT_TEXT = dict(none="GOOD", flow_mark="FLOW MARK", sink_mark="SINK MARK", sh
 
 # conditions worth trying: name on the button -> setpoints that differ from nominal
 TRY = (("Short cooling", dict(cooling_time_s=22.0)),
-       ("Cold mold", dict(mold_temp_c=53.0)),
-       ("Low pressure", dict(inj_pressure_mpa=78.0, melt_temp_c=218.0)))
+       ("Cold mold", dict(mold_temp_c=52.0)),
+       ("Low pressure", dict(inj_pressure_mpa=76.0, melt_temp_c=216.0)))
 
 
 class InjectionPanel:

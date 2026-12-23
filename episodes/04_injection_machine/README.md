@@ -66,8 +66,8 @@ cd ai_manufacturing_steps_en
 | Button | Change | Defect | What you see on the part |
 |---|---|---|---|
 | Short cooling | cooling time 22 s | sink mark | two shallow dents |
-| Cold mold | mold temperature 53 degC | flow mark | dark streaks |
-| Low pressure | injection pressure 78 MPa, melt 218 degC | short shot | the part is too short |
+| Cold mold | mold temperature 52 degC | flow mark | dark streaks |
+| Low pressure | injection pressure 76 MPa, melt 216 degC | short shot | the part is too short |
 
 - press a `Try` button, then watch the next shots in the `Part` view
 - `Nominal` puts every setpoint back
