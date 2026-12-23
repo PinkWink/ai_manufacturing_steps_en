@@ -76,4 +76,14 @@ Each episode has a guide with its commands and tables.
 
 ## License
 
-MIT. See [LICENSE](LICENSE). The factory building is the NVIDIA sample asset `Simple_Warehouse`; it is loaded from the NVIDIA asset server and is not part of this repository.
+Noncommercial use only.
+
+| What | License |
+|---|---|
+| the code: every `.py`, `.sql`, `.yml`, `.json` and shell file, and the code cells of the notebooks | [PolyForm Noncommercial 1.0.0](LICENSE) |
+| the guides: `README.md`, `episodes/`, the text cells of the notebooks | [CC BY-NC 4.0](LICENSE-docs.md) |
+
+- you may use, change and share everything here for learning, teaching, research and other noncommercial purposes
+- commercial use needs a separate agreement with PinkLAB
+- versions of this repository up to commit `53bab67` were published under the MIT license; that license still applies to those versions
+- the factory building is the NVIDIA sample asset `Simple_Warehouse`; it is loaded from the NVIDIA asset server and is not part of this repository
