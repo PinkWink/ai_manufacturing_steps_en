@@ -39,6 +39,7 @@ Usage: ./scripts/plant <command>
     status                 what is running, how many rows are stored
 
   MQTT
+    gateway                pass the values and events of the OPC UA server on to MQTT;  Ctrl+C stops
     mqtt sub <topic>       print the messages of a topic, e.g.  ./scripts/plant mqtt sub "demo/#"
                            --id listener --qos 1   a subscriber the broker remembers
     mqtt pub <topic> <msg> publish one message;  --retain  --qos 1
@@ -88,6 +89,7 @@ case "$command" in
     docker exec appliance-plant-db-1 psql -U plant -d plant -tAc \
       "SELECT 'shots: ' || count(*) FROM shots UNION ALL SELECT 'inspections: ' || count(*) FROM inspections
        UNION ALL SELECT 'paint_panels: ' || count(*) FROM paint_panels UNION ALL SELECT 'tag_values: ' || count(*) FROM tag_values" ;;
+  gateway) need_venv; exec "$VENV/bin/python" -m datalayer.gateway "$@" ;;
   mqtt) need_venv; exec "$VENV/bin/python" -m datalayer.mqtt_tool "$@" ;;
   browse) need_venv; exec "$VENV/bin/python" -m datalayer.browse "$@" ;;
   read|subscribe|events|write|call) need_venv; exec "$VENV/bin/python" -m datalayer.client "$command" "$@" ;;

@@ -3,13 +3,19 @@
     python -m datalayer.gateway
 
 Topics
-    plant/<area>/<equipment>/<group>/<tag>     live value      {"time": ..., "value": ...}
+    plant/<area>/<equipment>/<group>/<tag>     one value       {"time": ..., "value": ...}
     plant/<area>/<equipment>/events/<kind>     one event       {"time": ..., <fields>}
-Live values come from an OPC UA data change subscription. Things that happen (a finished shot,
-an inspection result, a painted panel) come as OPC UA events, so all their fields arrive together.
+    plant/gateway/status                       online / offline (retained, offline is the last will)
+
+    values of Status and Process     QoS 0               the next value comes within a second
+    values of Setpoints and Alarms   QoS 1, retained     a state: a new subscriber needs the current one
+    events                           QoS 1               must not be lost; never retained
+
+The gateway only passes data on. Orders to the plant (write, call) stay in OPC UA.
 """
 import asyncio
 import json
+import logging
 
 import paho.mqtt.client as mqtt
 from asyncua import Client, ua
@@ -17,10 +23,13 @@ from asyncua import Client, ua
 from . import tags
 
 MQTT_HOST, MQTT_PORT = "127.0.0.1", 1883
-LIVE_GROUPS = ("Status", "Process", "Setpoints")
+LIVE_GROUPS = ("Status", "Process")              # change all the time
+STATE_GROUPS = ("Setpoints", "Alarms")           # change rarely: sent retained
+STATUS_TOPIC = "plant/gateway/status"
 # OPC UA event type -> (kind in the MQTT topic, field that names the equipment)
 EVENT_KINDS = dict(ShotFinished=("shot", "MachineId"), PartInspected=("inspection", "StationId"),
-                   PanelPainted=("paint_panel", "BoothId"))
+                   PanelPainted=("paint_panel", "BoothId"), PlantAlarm=("alarm", "Equipment"))
+ALARM_FIELDS = dict(Alarm="alarm", State="state", Value="value", Limit="limit")
 
 
 class Gateway:
@@ -32,8 +41,9 @@ class Gateway:
     def datachange_notification(self, node, value, data):
         equipment, group, tag = node.nodeid.Identifier.split(".")
         stamp = data.monitored_item.Value.SourceTimestamp
+        state = group in STATE_GROUPS
         self.mqtt.publish(f"plant/{tags.AREA[equipment]}/{equipment}/{group}/{tag}",
-                          json.dumps(dict(time=stamp.isoformat(), value=value)), qos=1)
+                          json.dumps(dict(time=stamp.isoformat(), value=value)), qos=1 if state else 0, retain=state)
         self.sent["live"] += 1
 
     def event_notification(self, event):
@@ -41,24 +51,35 @@ class Gateway:
         kind, id_field = EVENT_KINDS[name]
         equipment = getattr(event, id_field)
         row = dict(time=event.Time.isoformat())
-        row.update({key: getattr(event, field) for field, (key, _) in tags.EVENT_TYPES[name].items()})
+        if name == "PlantAlarm":
+            row.update({key: getattr(event, field) for field, key in ALARM_FIELDS.items()})
+            row.update(severity=event.Severity, message=event.Message.Text)
+        else:
+            row.update({key: getattr(event, field) for field, (key, _) in tags.EVENT_TYPES[name].items()})
         self.mqtt.publish(f"plant/{tags.AREA[equipment]}/{equipment}/events/{kind}", json.dumps(row), qos=1)
         self.sent["events"] += 1
 
     # ---- main -----------------------------------------------------------------------
     async def run(self):
+        self.mqtt.will_set(STATUS_TOPIC, "offline", qos=1, retain=True)    # the broker says it if the gateway dies
         self.mqtt.connect(MQTT_HOST, MQTT_PORT)
         self.mqtt.loop_start()
         async with Client(tags.ENDPOINT) as client:
             self.ns = await client.get_namespace_index(tags.NAMESPACE)
             plant = await client.nodes.objects.get_child(f"{self.ns}:AppliancePlant")
-            live = [n for n in await self._find_variables(plant) if n.nodeid.Identifier.split(".")[1] in LIVE_GROUPS]
-            types = {name: await client.nodes.base_event_type.get_child(f"{self.ns}:{name}")
-                     for name in EVENT_KINDS}
+            live = [n for n in await self._find_variables(plant)
+                    if n.nodeid.Identifier.split(".")[1] in LIVE_GROUPS + STATE_GROUPS]
+            types = {}
+            for name in EVENT_KINDS:                                       # a server of an earlier step has no PlantAlarm
+                try:
+                    types[name] = await client.nodes.base_event_type.get_child(f"{self.ns}:{name}")
+                except ua.UaError:
+                    pass
             self.event_names = {node.nodeid: name for name, node in types.items()}
             subscription = await client.create_subscription(200, self)
             await subscription.subscribe_data_change(live, queuesize=1000)
             await subscription.subscribe_events(plant.nodeid, [n.nodeid for n in types.values()], queuesize=10000)
+            self.mqtt.publish(STATUS_TOPIC, "online", qos=1, retain=True)
             print(f"gateway: {len(live)} tags and {len(types)} event types  "
                   f"{tags.ENDPOINT} -> mqtt://{MQTT_HOST}:{MQTT_PORT}", flush=True)
             while True:
@@ -81,6 +102,7 @@ class Gateway:
 
 
 if __name__ == "__main__":
+    logging.getLogger("asyncua").setLevel(logging.ERROR)
     try:
         asyncio.run(Gateway().run())
     except KeyboardInterrupt:

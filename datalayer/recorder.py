@@ -42,7 +42,10 @@ def main():
                     rows.append(inbox.get_nowait())
                 with db.cursor() as cur:
                     for topic, payload in rows:
-                        _, _, equipment, group, name = topic.split("/")
+                        levels = topic.split("/")
+                        if len(levels) != 5 or (levels[3] == "events" and levels[4] not in EVENT_TABLES):
+                            continue                                       # e.g. plant/gateway/status, or an event without a table
+                        _, _, equipment, group, name = levels
                         data = json.loads(payload)
                         if group == "events":
                             table, columns, id_column = EVENT_TABLES[name]
