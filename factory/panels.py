@@ -146,7 +146,7 @@ PUMP_TRY = (("New pump", 0.0), ("Worn bearing", 1400.0), ("Near failure", 1480.0
 class LinePanel:
     """Shows the whole injection line: every machine in one row, the hydraulic unit and the conveyor."""
 
-    def __init__(self, plant, args, views=None, set_view=None, inspection=None, compact=False):
+    def __init__(self, plant, args, views=None, set_view=None, inspection=None, compact=False, pump_try=False):
         """inspection: the InspectionView, from episode 6 on. compact: fewer rows per machine and for the pump,
         to make room for the stations that later episodes add."""
         import omni.ui as ui
@@ -214,8 +214,8 @@ class LinePanel:
                         self.age = None
                         if not compact:
                             with ui.HStack(height=22):
-                                ui.Label("Pump age", width=160)
-                                self.age = ui.Label("", style=big)
+                                ui.Label("Pump age", width=160); self.age = ui.Label("", style=big)
+                        if not compact or pump_try:                      # episode 11: the compact panel with these buttons
                             with ui.HStack(height=28, spacing=4):
                                 ui.Label("Try", width=60)
                                 for name, age in PUMP_TRY:

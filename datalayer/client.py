@@ -4,6 +4,8 @@
     python -m datalayer.client subscribe IMM-01.Process.Pressure IMM-01.LastShot.ShotNo
     python -m datalayer.client subscribe IMM-01.Process.Pressure --period 5000        one message every 5 s
     python -m datalayer.client subscribe IMM-01.Process.Pressure --period 5000 --queue 10
+    python -m datalayer.client events                 every event of the plant: shots, inspections, panels, alarms
+    python -m datalayer.client events PlantAlarm      only the events of this type
 
 A tag is written as <equipment>.<group>.<tag>, the string of its NodeId.
 """
@@ -38,6 +40,53 @@ class Printer:
               f"   plant time {clock(item.SourceTimestamp)}", flush=True)
 
 
+STANDARD = ("EventId", "EventType", "SourceNode", "SourceName", "Time", "ReceiveTime", "LocalTime", "Message", "Severity")
+
+
+class EventPrinter:
+    """The subscription calls event_notification() for every event the server sends."""
+
+    def __init__(self, names):
+        self.names, self.count = names, 0                     # NodeId of an event type -> its name
+
+    def event_notification(self, event):
+        self.count += 1
+        kind = self.names.get(event.EventType, "?")
+        hidden = set(STANDARD) | set(getattr(event, "internal_properties", ())) | {"internal_properties"}
+        f = {k: v for k, v in vars(event).items() if k not in hidden and v is not None}      # the fields of this event type
+        if kind == "PlantAlarm":
+            text = f"{f['Equipment']:<7} {f['Alarm']:<19} {f['State']:<8} severity {event.Severity}   {event.Message.Text}"
+        elif kind == "ShotFinished":
+            text = f"{f['MachineId']:<7} shot {f['ShotNo']}   cycle {f['CycleTime']:.1f} s   mold {f['MoldTemperature']:.1f} degC"
+        elif kind == "PartInspected":
+            text = f"{f['StationId']:<7} part {f['InspectNo']} from {f['MachineId']}   {f['Result']}   {f['DefectType']}"
+        elif kind == "PanelPainted":
+            text = f"{f['BoothId']:<7} panel {f['PanelNo']}   {f['Result']}   {f['DefectType']}"
+        else:
+            text = "  ".join(f"{k} {show(v)}" for k, v in f.items())
+        print(f"{clock(event.Time)}  {kind:<14} {text}", flush=True)
+
+
+def events(client, ns, wanted, seconds):
+    plant = client.nodes.objects.get_child([f"{ns}:AppliancePlant"])       # the object that sends the events
+    base = client.get_node(ua.NodeId(ua.ObjectIds.BaseEventType))
+    types = {t.read_browse_name().Name: t for t in base.get_children() if t.nodeid.NamespaceIndex == ns}
+    unknown = [w for w in wanted if w not in types]
+    if unknown:
+        print(f"no event type named {unknown[0]} - the server has: {', '.join(types)}")
+        return
+    chosen = {name: t for name, t in types.items() if not wanted or name in wanted}
+    printer = EventPrinter({t.nodeid: name for name, t in chosen.items()})
+    subscription = client.create_subscription(500, printer)
+    subscription.subscribe_events(plant, list(chosen.values()))
+    print(f"waiting for events: {', '.join(chosen)}   Ctrl+C stops", flush=True)
+    try:
+        time.sleep(seconds)
+    finally:
+        print(f"{printer.count} events")
+        subscription.delete()
+
+
 def read(client, ns, names):
     for name in names:
         node = client.get_node(ua.NodeId(name, ns))
@@ -62,8 +111,8 @@ def subscribe(client, ns, names, period_ms, queue, seconds):
 def main():
     logging.getLogger("asyncua").setLevel(logging.ERROR)
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["read", "subscribe"])
-    p.add_argument("tags", nargs="+", metavar="TAG", help="e.g. IMM-01.Process.Pressure")
+    p.add_argument("command", choices=["read", "subscribe", "events"])
+    p.add_argument("tags", nargs="*", metavar="TAG", help="e.g. IMM-01.Process.Pressure; for events: event types")
     p.add_argument("--endpoint", default=tags.ENDPOINT)
     p.add_argument("--period", type=int, default=1000, help="publishing interval in ms")
     p.add_argument("--queue", type=int, default=1, help="values the server keeps for each tag between two messages")
@@ -78,7 +127,11 @@ def main():
         return
     try:
         ns = client.get_namespace_index(tags.NAMESPACE)
-        if args.command == "read":
+        if args.command == "events":
+            events(client, ns, args.tags, args.seconds)
+        elif not args.tags:
+            print("name at least one tag, e.g. IMM-01.Process.Pressure")
+        elif args.command == "read":
             read(client, ns, args.tags)
         else:
             subscribe(client, ns, args.tags, args.period, args.queue, args.seconds)
