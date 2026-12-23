@@ -1,6 +1,6 @@
-# ai_manufacturing_steps_en
+# AI for Manufacturing, Step by Step
 
-Code for the PinkLAB video course on AI manufacturing with Isaac Sim: a home-appliance production
+Code for the PinkLAB video course **AI for Manufacturing, Step by Step**: a home-appliance production
 line (injection molding, visual inspection, painting) is built step by step in Isaac Sim, connected
 with OPC UA, MQTT and VDA 5050, stored in TimescaleDB, and analyzed in Jupyter notebooks.
 
