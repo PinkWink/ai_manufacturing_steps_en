@@ -105,7 +105,7 @@ fig, ax = plt.subplots()
 for machine, part in shots.groupby("machine_id"):
     ax.plot(part["time"], part["mold_temp_c"].rolling(10).mean(), label=machine)
 ax.set_ylabel("mold_temp_c, mean of 10 shots")
-ax.legend(ncol=3)
+ax.legend(ncol=3);
 """)
 
 md("## 3. Which inspection result belongs to which shot?")
@@ -137,7 +137,7 @@ joined = pd.merge_asof(
     by="machine_id", direction="nearest", tolerance=pd.Timedelta("5s"),
     suffixes=("_inspection", "_shot"),
 )
-joined[["time_inspection", "machine_id", "shot_no", "time_shot", "result", "defect_type"]].head()
+joined[["time_inspection", "machine_id", "shot_no", "time_shot", "result", "defect_type"]].tail()
 """)
 md("""
 Check the join: no shot should be used twice. A few inspections at the very start have no shot: their shot
@@ -161,7 +161,7 @@ code("""
 per_10min = (data.groupby([pd.Grouper(key="time_shot", freq="10min"), "machine_id"])["defective"]
              .sum().unstack("machine_id"))
 per_10min.plot(drawstyle="steps-post")
-plt.ylabel("defective parts per 10 min")
+plt.ylabel("defective parts per 10 min");
 """)
 md("Now the same time series as before, with the defective shots marked.")
 code("""
