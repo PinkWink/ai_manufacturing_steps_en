@@ -30,7 +30,7 @@ class InspectionView:
         k.cylinder(p + "/Lens", 0.06, 0.12, (x, 0, 2.1), mat=dark)
         for j, dx in enumerate((-0.45, 0.45)):                     # two light bars beside the lens
             k.box(p + f"/Light{j}", (0.08, 0.9, 0.05), (x + dx, 0, 2.0),
-                  mat=k.material((1, 1, 1), emissive=(6, 6, 5.6)))
+                  mat=k.material((1, 1, 1), emissive=(1.6, 1.6, 1.5)))
         self.lamp_pass = k.sphere(p + "/LampPass", 0.09, (x + 0.45, -0.62, 2.72), color=DARK)
         self.lamp_fail = k.sphere(p + "/LampFail", 0.09, (x + 0.75, -0.62, 2.72), color=DARK)
         k.box(p + "/Computer", (0.5, 0.4, 1.3), (x + 1.2, 1.1, 0.65), mat=cabinet)
