@@ -212,3 +212,35 @@ def _title(ui, text):
     ui.Spacer(height=4)
     ui.Label(text, height=24, style={"color": GRAY, "font_size": 17})
     ui.Line(height=2, style={"color": 0xFF555555})
+
+
+class HallPanel:
+    """Episode 3: camera views, the units we use and the list of places on the floor."""
+
+    def __init__(self, views, set_view, stations):
+        import omni.ui as ui
+        self.window = ui.Window("Factory hall", width=500, height=1000)
+        big = {"font_size": 18}
+        with self.window.frame:
+            with ui.ScrollingFrame():
+                with ui.VStack(spacing=6, height=0):
+                    with ui.HStack(height=28, spacing=4):
+                        ui.Label("View", width=60)
+                        for name in views:
+                            ui.Button(name.capitalize(), clicked_fn=lambda n=name: set_view(n))
+                    _title(ui, "Units and axes")
+                    for left, right in (("Length", "meter"), ("Up", "+Z"), ("The line runs along", "+X"),
+                                        ("Machines stand toward", "+Y"), ("Time", "plant seconds")):
+                        with ui.HStack(height=24):
+                            ui.Label(left, width=215)
+                            ui.Label(right, style=big)
+                    _title(ui, "Places on the floor (m)")
+                    with ui.HStack(height=22):
+                        for text, width in (("Name", 150), ("x", 130), ("y", 130), ("Episode", 60)):
+                            ui.Label(text, width=width, style={"color": GRAY})
+                    for name, (x0, y0, x1, y1, episode) in stations.items():
+                        with ui.HStack(height=24):
+                            ui.Label(name, width=150, style={"color": CYAN, **big})
+                            ui.Label(f"{x0:6.1f} to {x1:5.1f}", width=130)
+                            ui.Label(f"{y0:5.1f} to {y1:4.1f}", width=130)
+                            ui.Label(str(episode), width=60)
