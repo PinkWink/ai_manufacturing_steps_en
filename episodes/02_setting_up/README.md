@@ -46,7 +46,7 @@ unzip isaac-sim-standalone-5.1.0-linux-x86_64.zip -d ~/isaacsim
 ```
 
 ```bash
-cat ~/isaacsim/VERSION
+cat ~/isaacsim/VERSION; echo
 ```
 
 - the file has 8.8 GB; the download takes a while
