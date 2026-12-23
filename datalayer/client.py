@@ -6,6 +6,8 @@
     python -m datalayer.client subscribe IMM-01.Process.Pressure --period 5000 --queue 10
     python -m datalayer.client events                 every event of the plant: shots, inspections, panels, alarms
     python -m datalayer.client events PlantAlarm      only the events of this type
+    python -m datalayer.client write IMM-01.Setpoints.CoolingTime 22
+    python -m datalayer.client call IMM-02 Stop       call a method of an object
 
 A tag is written as <equipment>.<group>.<tag>, the string of its NodeId.
 """
@@ -87,6 +89,27 @@ def events(client, ns, wanted, seconds):
         subscription.delete()
 
 
+def write(client, ns, name, text):
+    node = client.get_node(ua.NodeId(name, ns))
+    kind = node.read_data_type_as_variant_type()              # the client sends the type the tag has
+    value = {ua.VariantType.Boolean: lambda t: t.lower() in ("true", "1", "on", "yes"),
+             ua.VariantType.Int32: int, ua.VariantType.Double: float}.get(kind, str)(text)
+    before = node.read_value()
+    node.write_value(ua.DataValue(ua.Variant(value, kind)))
+    print(f"{name:<32}{show(before):>10}  ->  written {show(value)}")
+    time.sleep(1.5)                                           # the plant takes the value at its next step
+    print(f"{name:<32}{show(node.read_value()):>10}      the value the server holds now")
+
+
+def call(client, ns, equipment, method):
+    from .browse import find
+    node = find(client.nodes.objects, ns, equipment)
+    if node is None:
+        print(f"no node named {equipment}")
+        return
+    print(f"{equipment}.{method}()  ->  {node.call_method(f'{ns}:{method}')}")
+
+
 def read(client, ns, names):
     for name in names:
         node = client.get_node(ua.NodeId(name, ns))
@@ -111,7 +134,7 @@ def subscribe(client, ns, names, period_ms, queue, seconds):
 def main():
     logging.getLogger("asyncua").setLevel(logging.ERROR)
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["read", "subscribe", "events"])
+    p.add_argument("command", choices=["read", "subscribe", "events", "write", "call"])
     p.add_argument("tags", nargs="*", metavar="TAG", help="e.g. IMM-01.Process.Pressure; for events: event types")
     p.add_argument("--endpoint", default=tags.ENDPOINT)
     p.add_argument("--period", type=int, default=1000, help="publishing interval in ms")
@@ -129,6 +152,11 @@ def main():
         ns = client.get_namespace_index(tags.NAMESPACE)
         if args.command == "events":
             events(client, ns, args.tags, args.seconds)
+        elif args.command in ("write", "call"):
+            if len(args.tags) != 2:
+                print("write needs a tag and a value, call needs an object and a method")
+            else:
+                (write if args.command == "write" else call)(client, ns, *args.tags)
         elif not args.tags:
             print("name at least one tag, e.g. IMM-01.Process.Pressure")
         elif args.command == "read":

@@ -41,6 +41,7 @@ It is plain Python with NumPy and runs without Isaac Sim.
 | 8 | `factory/step08_first_server.py` | the machine of episode 4 with a first OPC UA server |
 | 9 | `factory/step09_plant_server.py` | the whole plant with the OPC UA server of every value |
 | 11 | `factory/step11_alarms.py` | the line of episode 6 with alarms and events |
+| 12 | `factory/step12_control.py` | the same line with writable setpoints, methods and handshake signals |
 
 ## Episodes
 
@@ -58,6 +59,7 @@ Each episode has a guide with its commands and tables.
 | 9 | [Designing Tags for the Whole Line](episodes/09_designing_tags/README.md) |
 | 10 | [Read and Subscribe](episodes/10_read_and_subscribe/README.md) |
 | 11 | [Alarms and Events](episodes/11_alarms_and_events/README.md) |
+| 12 | [Control Signals](episodes/12_control_signals/README.md) |
 | 22 | [Looking at the Process](episodes/22_looking_at_the_process/README.md) |
 
 ## Requirements

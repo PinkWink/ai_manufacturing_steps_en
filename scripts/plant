@@ -26,6 +26,8 @@ Usage: ./scripts/plant <command>
                            --period 5000    publishing interval in ms (default 1000)
                            --queue 10       values kept for each tag between two messages (default 1)
     events [type ...]      print the events the server sends, e.g.  ./scripts/plant events PlantAlarm
+    write <tag> <value>    write a tag, e.g.  ./scripts/plant write IMM-01.Setpoints.CoolingTime 22
+    call <object> <method> call a method, e.g.  ./scripts/plant call IMM-02 Stop
 
   Data layer
     setup                  create .venv and install the Python packages (once)
@@ -81,7 +83,7 @@ case "$command" in
       "SELECT 'shots: ' || count(*) FROM shots UNION ALL SELECT 'inspections: ' || count(*) FROM inspections
        UNION ALL SELECT 'paint_panels: ' || count(*) FROM paint_panels UNION ALL SELECT 'tag_values: ' || count(*) FROM tag_values" ;;
   browse) need_venv; exec "$VENV/bin/python" -m datalayer.browse "$@" ;;
-  read|subscribe|events) need_venv; exec "$VENV/bin/python" -m datalayer.client "$command" "$@" ;;
+  read|subscribe|events|write|call) need_venv; exec "$VENV/bin/python" -m datalayer.client "$command" "$@" ;;
   notebook) need_venv; exec "$VENV/bin/jupyter" lab --notebook-dir="$HERE/notebooks" ;;
   *) echo "Unknown command: $command" >&2; usage; exit 1 ;;
 esac
