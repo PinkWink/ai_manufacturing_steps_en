@@ -46,6 +46,10 @@ Usage: ./scripts/plant <command>
     mqtt pub <topic> <msg> publish one message;  --retain  --qos 1
     mqtt device <name>     a device with a last will: online now, "offline" if it dies
 
+  Mobile robots (VDA 5050)
+    vda                    print the VDA 5050 messages on the broker, one line each;  Ctrl+C stops
+    vda --json state       the next message of that topic in full (state, connection)
+
   Analysis
     notebook               open JupyterLab in notebooks/
 USAGE
@@ -60,10 +64,10 @@ case "$command" in
     python3 -m venv "$VENV"
     "$VENV/bin/pip" install -q -r requirements.txt
     echo "ok: $("$VENV/bin/python" -V), packages installed in .venv"
-    if [[ -x "$ISAAC/python.sh" ]]; then      # the 3D factory serves OPC UA from episode 8 on: Isaac Sim's Python needs asyncua too
-      "$ISAAC/python.sh" -m pip install -q --target "$HERE/.isaac_packages" "asyncua==2.0.1" > /dev/null 2>&1 \
-        && echo "ok: asyncua for Isaac Sim's Python in .isaac_packages" \
-        || echo "note: could not install asyncua for Isaac Sim (needed from episode 8 on)"
+    if [[ -x "$ISAAC/python.sh" ]]; then      # the 3D factory serves OPC UA from episode 8 on: Isaac Sim's Python needs asyncua, and paho-mqtt from episode 18 on
+      "$ISAAC/python.sh" -m pip install -q --target "$HERE/.isaac_packages" "asyncua==2.0.1" "paho-mqtt>=2" > /dev/null 2>&1 \
+        && echo "ok: asyncua and paho-mqtt for Isaac Sim's Python in .isaac_packages" \
+        || echo "note: could not install asyncua and paho-mqtt for Isaac Sim (needed from episode 8 on)"
     fi ;;
   up)    $COMPOSE up -d "$@" ;;
   down)  $COMPOSE down ;;
@@ -93,6 +97,7 @@ case "$command" in
       || echo "database: not running" ;;
   gateway) need_venv; exec "$VENV/bin/python" -m datalayer.gateway "$@" ;;
   mqtt) need_venv; exec "$VENV/bin/python" -m datalayer.mqtt_tool "$@" ;;
+  vda) need_venv; exec "$VENV/bin/python" -m fleet.watch "$@" ;;
   sql)
     if [[ $# -gt 0 ]]; then docker exec -i appliance-plant-db-1 psql -U plant -d plant -c "$1"
     else docker exec -it appliance-plant-db-1 psql -U plant -d plant; fi ;;
