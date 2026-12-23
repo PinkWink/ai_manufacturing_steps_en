@@ -2,12 +2,12 @@
 from plant import layout, process as pm
 
 POS = (layout.MACHINE_X[layout.MACHINE_IDS[0]] - 3.0, 5.4)       # left of the first machine
-GREEN, AMBER, RED = (0.1, 0.85, 0.2), (1.0, 0.7, 0.05), (0.95, 0.1, 0.1)
+GREEN, AMBER, RED = (0.02, 0.6, 0.08), (0.9, 0.45, 0.0), (0.8, 0.02, 0.02)
 
 
 def views():
     x, y = POS
-    return {"hydraulic": ((x - 3.2, y - 4.0, 2.6), (x + 0.6, y + 0.4, 0.9))}
+    return {"hydraulic": ((x + 1.0, y - 3.8, 2.4), (x + 0.1, y, 1.1))}
 
 
 class HydraulicUnitView:
@@ -26,7 +26,10 @@ class HydraulicUnitView:
             k.cylinder(p + f"/MotorFin{j}", 0.285, 0.03, (x - 0.55 + j * 0.12, y, 1.3), axis="X", mat=motor)
         k.cylinder(p + "/Coupling", 0.1, 0.18, (x + 0.16, y, 1.3), axis="X", mat=steel)
         self.pump = k.cylinder(p + "/Pump", 0.2, 0.4, (x + 0.45, y, 1.3), axis="X", mat=steel)
-        self.bearing = k.sphere(p + "/BearingSensor", 0.06, (x + 0.16, y, 1.45), color=GREEN)   # vibration pickup
+        self.bearing = k.sphere(p + "/BearingSensor", 0.08, (x + 0.16, y, 1.46), color=GREEN)   # vibration pickup
+        k.cylinder(p + "/LampPole", 0.025, 0.7, (x + 0.75, y - 0.45, 1.35), mat=steel)          # status lamp, seen from afar
+        self.lamp = k.cylinder(p + "/Lamp", 0.09, 0.22, (x + 0.75, y - 0.45, 1.8), color=GREEN)
+        self._pump_pos, self._shake = (x + 0.45, y, 1.3), 0
         k.cylinder(p + "/Gauge", 0.11, 0.05, (x + 0.45, y - 0.24, 1.55), axis="Y", color=(0.95, 0.95, 0.95))
         k.box(p + "/Cooler", (0.5, 0.25, 0.5), (x - 0.5, y + 0.7, 0.5), mat=steel)
         # pressure line along the back of the machines, with a drop to each one
@@ -45,7 +48,13 @@ class HydraulicUnitView:
         if not live:
             return
         rms = live.get("vibration_rms_g", 0.0)
-        self.bearing.color(GREEN if rms < pm.PUMP_RMS_WARN else AMBER if rms < pm.PUMP_RMS_ALARM else RED)
+        color = GREEN if rms < pm.PUMP_RMS_WARN else AMBER if rms < pm.PUMP_RMS_ALARM else RED
+        self.bearing.color(color)
+        self.lamp.color(color)
+        self._shake += 1                                           # a worn bearing makes the pump shake: show it
+        amp = max(0.0, rms - 0.25) * 0.02
+        px, py, pz = self._pump_pos
+        self.pump.pos(px, py + amp * (1 if self._shake % 2 else -1), pz + amp * (1 if self._shake % 4 < 2 else -1))
         if self.labels:
             self.labels.set(self.id + "/values", f"{live['pressure_mpa']:.1f} MPa   {live['oil_temp_c']:.0f} degC   "
                                                  f"{live['motor_current_a']:.1f} A   {rms:.2f} g")
