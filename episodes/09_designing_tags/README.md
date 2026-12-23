@@ -71,7 +71,15 @@ Objects
 ## 4. Groups
 
 ```bash
-./scripts/plant browse --under IMM-02
+./scripts/plant browse --under IMM-02 --depth 1
+```
+
+```
+IMM-02
+  Status
+  Process
+  Setpoints
+  LastShot
 ```
 
 - `--under IMM-02` prints only the tree below the node with that name
@@ -92,13 +100,34 @@ Objects
 
 ## 5. Names and NodeIds
 
+```bash
+./scripts/plant browse --under PB-01
+```
+
+```
+PB-01
+  Setpoints
+    BoothTemperature                   24.00 degC   ns=2;s=PB-01.Setpoints.BoothTemperature
+    BoothHumidity                      55.00 %      ns=2;s=PB-01.Setpoints.BoothHumidity
+    Viscosity                          22.00 s      ns=2;s=PB-01.Setpoints.Viscosity
+    FilmThickness                      38.00 um     ns=2;s=PB-01.Setpoints.FilmThickness
+  LastPanel
+    PanelNo                                3        ns=2;s=PB-01.LastPanel.PanelNo
+    BoothTemperature                   24.06 degC   ns=2;s=PB-01.LastPanel.BoothTemperature
+    BoothHumidity                      52.67 %      ns=2;s=PB-01.LastPanel.BoothHumidity
+    Viscosity                          21.98 s      ns=2;s=PB-01.LastPanel.Viscosity
+    FilmThickness                      39.74 um     ns=2;s=PB-01.LastPanel.FilmThickness
+    Result                              pass        ns=2;s=PB-01.LastPanel.Result
+    DefectType                          none        ns=2;s=PB-01.LastPanel.DefectType
+```
+
 | Rule | Example |
 |---|---|
 | the equipment ID is the one written on the machine | `IMM-02`, `PB-01` |
 | a tag name is written in words, each word with a capital letter | `MoldTemperature`, `FilmThickness` |
 | no unit and no abbreviation in the name | `HoldingTime`, not `HoldT_s` |
-| the same thing has the same name everywhere | `MoldTemperature` in `Process`, `Setpoints` and `LastShot` |
-| NodeId = equipment, group, tag | `ns=2;s=IMM-02.LastShot.CycleTime` |
+| the same thing has the same name everywhere | `BoothHumidity` in `Setpoints` and in `LastPanel` |
+| NodeId = equipment, group, tag | `ns=2;s=PB-01.LastPanel.FilmThickness` |
 
 - the area is not part of the NodeId: a machine that moves to another area keeps its NodeIds
 - a NodeId never changes once clients use it; a database and a dashboard will store these strings
@@ -110,6 +139,7 @@ Objects
 ```
 
 - `--types` prints the data type of each variable instead of its NodeId
+- one machine: four groups, 22 tags
 
 | Data type | Used for | Example |
 |---|---|---|
