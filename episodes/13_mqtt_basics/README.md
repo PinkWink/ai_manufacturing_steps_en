@@ -40,7 +40,11 @@ docker compose version
 
 ```bash
 ./scripts/plant up mqtt
-docker ps
+docker ps --format "{{.Names}}: {{.Status}}"
+```
+
+```
+appliance-plant-mqtt-1: Up 5 seconds
 ```
 
 - the first start downloads the image `eclipse-mosquitto:2`
