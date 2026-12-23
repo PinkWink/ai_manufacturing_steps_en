@@ -45,7 +45,7 @@ git pull
 |---|---|
 | Line | the whole line |
 | Inspection | the station from close up |
-| Camera | what the camera of the station sees |
+| Part | the part under the camera, from close up |
 | Reject | the pusher, the chute and the red bin |
 
 ## 5. Trouble on one machine

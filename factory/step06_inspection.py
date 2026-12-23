@@ -39,7 +39,7 @@ VIEWS["belt"] = ((3.5, -5.0, 3.2), (-1.0, 0.3, 0.8))
 fa.set_camera(*VIEWS["line"])
 panel = None
 if not args.headless:
-    buttons = ("line", "inspection", "camera", "reject")
+    buttons = ("line", "inspection", "part", "reject")
     panel = LinePanel(plant, args, buttons, lambda name: fa.set_camera(*VIEWS[name]), inspection=inspection_view, compact=True)
     fa.hide_editor_windows(panel.window)
 

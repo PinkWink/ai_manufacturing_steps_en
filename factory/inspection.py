@@ -11,7 +11,7 @@ CAMERA_PATH = "/World/Inspection/Camera"
 def views():
     x = layout.INSPECT_X
     return {"inspection": ((x + 3.7, -6.0, 4.6), (x + 0.4, 0.3, 0.9)),
-            "camera": ((x, -0.02, 2.0), (x, 0.0, SET_DOWN_Z)),               # what the camera of the station sees
+            "part": ((x - 0.2, -1.7, 2.2), (x + 0.1, 0.0, 0.75)),                # the part under the camera, from close up
             "reject": ((layout.REJECT_X + 2.6, -5.2, 3.0), (layout.REJECT_X, -0.6, 0.7))}
 
 
