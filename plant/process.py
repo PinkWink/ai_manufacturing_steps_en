@@ -163,6 +163,7 @@ BPFO_HZ = 88.3           # ball pass frequency, outer race
 RESONANCE_HZ = 620.0     # structural resonance excited by each impact
 PUMP_NOMINAL = dict(pressure_mpa=14.0, oil_temp_c=46.0, motor_current_a=12.0)
 PUMP_UNITS = dict(pressure_mpa="MPa", oil_temp_c="degC", motor_current_a="A", vibration_rms_g="g")
+PUMP_RMS_WARN, PUMP_RMS_ALARM = 0.33, 0.60     # vibration RMS (g) where the bearing sensor turns amber, then red
 
 
 class PumpUnit:

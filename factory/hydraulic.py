@@ -1,5 +1,5 @@
 """The hydraulic unit: an oil tank, a motor and a pump that feed all injection machines."""
-from plant import layout
+from plant import layout, process as pm
 
 POS = (layout.MACHINE_X[layout.MACHINE_IDS[0]] - 3.0, 5.4)       # left of the first machine
 GREEN, AMBER, RED = (0.1, 0.85, 0.2), (1.0, 0.7, 0.05), (0.95, 0.1, 0.1)
@@ -45,7 +45,7 @@ class HydraulicUnitView:
         if not live:
             return
         rms = live.get("vibration_rms_g", 0.0)
-        self.bearing.color(GREEN if rms < 0.5 else AMBER if rms < 1.0 else RED)
+        self.bearing.color(GREEN if rms < pm.PUMP_RMS_WARN else AMBER if rms < pm.PUMP_RMS_ALARM else RED)
         if self.labels:
             self.labels.set(self.id + "/values", f"{live['pressure_mpa']:.1f} MPa   {live['oil_temp_c']:.0f} degC   "
                                                  f"{live['motor_current_a']:.1f} A   {rms:.2f} g")

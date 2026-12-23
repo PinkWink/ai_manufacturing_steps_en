@@ -32,12 +32,13 @@ conveyor = ConveyorView(kit)
 pump_view = hydraulic.HydraulicUnitView(kit, labels)
 VIEWS.update(views(layout.MACHINE_X["IMM-02"]))
 VIEWS.update(hydraulic.views())
-VIEWS["line"] = ((-3.0, -11.5, 6.5), (-3.0, 2.5, 1.0))
+VIEWS["line"] = ((-3.2, -16.0, 7.5), (-3.2, 1.5, 0.8))
 VIEWS["belt"] = ((3.5, -5.0, 3.2), (-1.0, 0.3, 0.8))
 fa.set_camera(*VIEWS["line"])
 panel = None
 if not args.headless:
-    panel = LinePanel(plant, args)
+    buttons = ("line", "machine", "belt", "hydraulic")
+    panel = LinePanel(plant, args, buttons, lambda name: fa.set_camera(*VIEWS[name]))
     fa.hide_editor_windows(panel.window)
 
 

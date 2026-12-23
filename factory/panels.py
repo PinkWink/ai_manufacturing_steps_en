@@ -137,55 +137,84 @@ class InjectionPanel:
                 label.style = {"font_size": 15, "color": WHITE if h.defect == "none" else RED}
 
 
-class LinePanel:
-    """Shows the whole injection line: every machine in one row, and the hydraulic unit."""
+PUMP_TRY = (("New pump", 0.0), ("Worn bearing", 1400.0), ("Near failure", 1480.0))     # button -> pump age in hours
 
-    def __init__(self, plant, args):
+
+class LinePanel:
+    """Shows the whole injection line: every machine in one row, the hydraulic unit and the conveyor."""
+
+    def __init__(self, plant, args, views=None, set_view=None):
         import omni.ui as ui
+        from plant import layout
         self.ui, self.plant, self.args = ui, plant, args
         self.window = ui.Window("Injection line", width=500, height=1000)
         big = {"font_size": 18}
         with self.window.frame:
             with ui.ScrollingFrame():
-                with ui.VStack(spacing=6, height=0):
-                    with ui.HStack(height=26):
-                        ui.Label("Speed", width=120)
-                        speed = ui.FloatSlider(min=1, max=20, step=1)
-                        speed.model.set_value(args.speed)
-                        speed.model.add_value_changed_fn(lambda mdl: setattr(args, "speed", mdl.as_float))
+                with ui.VStack(spacing=5, height=0):
+                    if views:
+                        with ui.HStack(height=28, spacing=4):
+                            ui.Label("View", width=60)
+                            for name in views:
+                                ui.Button(name.capitalize(), clicked_fn=lambda n=name: set_view(n))
+                    with ui.HStack(height=26, spacing=4):
+                        ui.Label("Speed", width=60)
+                        self.speed = ui.FloatSlider(min=1, max=20, step=1)
+                        self.speed.model.set_value(args.speed)
+                        self.speed.model.add_value_changed_fn(lambda mdl: setattr(args, "speed", mdl.as_float))
+                        for n in (1, 5, 10):
+                            ui.Button(f"x{n}", width=44, clicked_fn=lambda n=n: self.speed.model.set_value(float(n)))
                     self.clock = ui.Label("", height=24, style={"color": CYAN, **big})
                     self.rows = {}
                     for m in plant.machines:
                         _title(ui, m.id)
                         row = self.rows[m.id] = {}
-                        with ui.HStack(height=24):
+                        with ui.HStack(height=22):
                             ui.Label("Phase", width=120)
                             row["phase"] = ui.Label("", width=130, style={"color": CYAN, **big})
                             row["bar"] = ui.ProgressBar(height=16)
-                        with ui.HStack(height=24):
+                        with ui.HStack(height=22):
                             ui.Label("Mold / melt", width=120)
                             row["temps"] = ui.Label("")
-                        with ui.HStack(height=24):
+                        with ui.HStack(height=22):
                             ui.Label("Pressure", width=120)
                             row["pressure"] = ui.Label("")
-                        with ui.HStack(height=24):
+                        with ui.HStack(height=22):
                             ui.Label("Shots", width=120)
-                            row["shots"] = ui.Label("")
-                        with ui.HStack(height=24):
-                            ui.Label("Last shot", width=120)
+                            row["shots"] = ui.Label("", width=190)
                             row["last"] = ui.Label("-", style=big)
                     if plant.pump:
                         _title(ui, "Hydraulic unit HU-01")
                         self.pump = {}
                         for key, text, unit in (("pressure_mpa", "Pressure", "MPa"), ("oil_temp_c", "Oil temperature", "degC"),
                                                 ("motor_current_a", "Motor current", "A"),
-                                                ("vibration_rms_g", "Vibration RMS", "g")):
-                            with ui.HStack(height=24):
+                                                ("vibration_rms_g", "Vibration RMS", "g"),
+                                                ("vibration_kurtosis", "Vibration kurtosis", "")):
+                            with ui.HStack(height=22):
                                 ui.Label(text, width=160)
                                 self.pump[key] = ui.Label("", width=90, style=big)
                                 ui.Label(unit, style={"color": GRAY})
-                    _title(ui, "On the conveyor")
-                    self.belt = ui.Label("", height=24, style=big)
+                        with ui.HStack(height=22):
+                            ui.Label("Pump age", width=160)
+                            self.age = ui.Label("", style=big)
+                        with ui.HStack(height=28, spacing=4):
+                            ui.Label("Try", width=60)
+                            for name, age in PUMP_TRY:
+                                ui.Button(name, clicked_fn=lambda a=age: self._pump_age(a))
+                    _title(ui, "Conveyor")
+                    with ui.HStack(height=22):
+                        ui.Label("Belt speed", width=160)
+                        ui.Label(f"{layout.BELT_SPEED:.2f} m/s", style=big)
+                    with ui.HStack(height=22):
+                        ui.Label("Parts on the belt", width=160)
+                        self.belt = ui.Label("", style=big)
+                    with ui.HStack(height=22):
+                        ui.Label("Ride to the end", width=160)
+                        ui.Label("   ".join(f"{layout.travel_time_s(m.id, layout.BELT_END_X):.0f} s" for m in plant.machines))
+
+    def _pump_age(self, age_h):
+        self.plant.pump.age_h = age_h
+        self.plant._vib_wait = 0.0                       # measure the vibration again right away
 
     def update(self):
         plant = self.plant
@@ -205,7 +234,10 @@ class LinePanel:
             for key, label in self.pump.items():
                 if key in plant.pump_live:
                     label.text = f"{plant.pump_live[key]:.2f}"
-        self.belt.text = f"{len(plant.parts)} parts"
+            rms = plant.pump_live.get("vibration_rms_g", 0.0)
+            self.pump["vibration_rms_g"].style = {"font_size": 18, "color": GREEN if rms < pm.PUMP_RMS_WARN else 0xFF22AAFF if rms < pm.PUMP_RMS_ALARM else RED}
+            self.age.text = f"{plant.pump.age_h:,.0f} h of {plant.pump.life_h:,.0f} h"
+        self.belt.text = f"{len(plant.parts)}"
 
 
 def _title(ui, text):
