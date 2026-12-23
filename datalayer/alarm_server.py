@@ -80,3 +80,13 @@ class AlarmServer(PlantServer):
             event.Severity = c["severity"]
             event.SourceName = c["equipment"]
             await self.alarm_generator.trigger(time_attr=stamp, message=c["message"])
+
+    async def publish_async(self, events):
+        """The same for a caller that lives in the server's own asyncio loop (run_plant.py)."""
+        plant = self.plant
+        if plant.t >= self._next_check:
+            self._next_check = plant.t + self.LIVE_PERIOD_S
+            changes = self.monitor.check(self._read)
+            if changes:
+                await self._write_alarms(changes, plant.now)
+        await super().publish_async(events)

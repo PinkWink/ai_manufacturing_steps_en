@@ -48,3 +48,15 @@ CREATE TABLE paint_panels (
     defect_type        text NOT NULL
 );
 SELECT create_hypertable('paint_panels', 'time');
+
+CREATE TABLE alarms (
+    time       timestamptz NOT NULL,
+    equipment  text NOT NULL,
+    alarm      text NOT NULL,             -- VibrationHigh, MoldTemperatureLow, ...
+    state      text NOT NULL,             -- Normal / Warning / Alarm: the state the alarm entered
+    severity   integer NOT NULL,
+    value      double precision,
+    alarm_limit double precision,
+    message    text
+);
+SELECT create_hypertable('alarms', 'time');

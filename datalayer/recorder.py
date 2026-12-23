@@ -16,9 +16,13 @@ SHOT = ("time", "machine_id", "shot_no", "mold_temp_c", "melt_temp_c", "inj_pres
 INSPECTION = ("time", "station_id", "inspect_no", "machine_id", "result", "defect_type")
 PAINT = ("time", "booth_id", "panel_no", "booth_temp_c", "booth_humidity_pct", "viscosity_s", "film_thickness_um",
          "result", "defect_type")
+ALARM = ("time", "equipment", "alarm", "state", "severity", "value", "alarm_limit", "message")
 # event kind -> (table, columns, column that holds the equipment id)
 EVENT_TABLES = dict(shot=("shots", SHOT, "machine_id"), inspection=("inspections", INSPECTION, "station_id"),
-                    paint_panel=("paint_panels", PAINT, "booth_id"))
+                    paint_panel=("paint_panels", PAINT, "booth_id"), alarm=("alarms", ALARM, "equipment"))
+# a database made before episode 15 has no table for alarms yet
+ALARMS_TABLE = """CREATE TABLE IF NOT EXISTS alarms (time timestamptz NOT NULL, equipment text NOT NULL, alarm text NOT NULL,
+    state text NOT NULL, severity integer NOT NULL, value double precision, alarm_limit double precision, message text)"""
 
 
 def insert_sql(table, columns):
@@ -34,6 +38,8 @@ def main():
     client.loop_start()
     stored, shown = dict(tag_values=0, events=0), time.time()
     with psycopg.connect(DATABASE, autocommit=False) as db:
+        db.execute(ALARMS_TABLE)
+        db.commit()
         print(f"recorder: mqtt://{MQTT_HOST}:{MQTT_PORT} plant/# -> {DATABASE.split('@')[1]}", flush=True)
         try:
             while True:
@@ -50,6 +56,8 @@ def main():
                         if group == "events":
                             table, columns, id_column = EVENT_TABLES[name]
                             data[id_column] = data.get(id_column) or equipment
+                            if name == "alarm":
+                                data["alarm_limit"] = data.pop("limit", None)      # limit is a reserved word in SQL
                             cur.execute(insert_sql(table, columns), [data[c] for c in columns])
                             stored["events"] += 1
                         else:

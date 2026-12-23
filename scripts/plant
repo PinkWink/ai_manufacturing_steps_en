@@ -31,12 +31,13 @@ Usage: ./scripts/plant <command>
 
   Data layer
     setup                  create .venv and install the Python packages (once)
-    up [service]           start MQTT broker, TimescaleDB and Grafana (docker); only one with e.g.  up mqtt
+    up [service ...]       start MQTT broker, TimescaleDB and Grafana (docker); only some with e.g.  up mqtt db
     down                   stop them (the stored data stays)
     run [options]          run the plant without Isaac Sim, the gateway and the recorder
                            --backfill 8   first produce the last 8 hours, then continue in real time
     stop                   stop plant, gateway and recorder
     status                 what is running, how many rows are stored
+    sql ["query"]          run one SQL query in the database; without a query: the psql prompt
 
   MQTT
     gateway                pass the values and events of the OPC UA server on to MQTT;  Ctrl+C stops
@@ -88,9 +89,13 @@ case "$command" in
     done
     docker exec appliance-plant-db-1 psql -U plant -d plant -tAc \
       "SELECT 'shots: ' || count(*) FROM shots UNION ALL SELECT 'inspections: ' || count(*) FROM inspections
-       UNION ALL SELECT 'paint_panels: ' || count(*) FROM paint_panels UNION ALL SELECT 'tag_values: ' || count(*) FROM tag_values" ;;
+       UNION ALL SELECT 'paint_panels: ' || count(*) FROM paint_panels UNION ALL SELECT 'tag_values: ' || count(*) FROM tag_values" 2>/dev/null \
+      || echo "database: not running" ;;
   gateway) need_venv; exec "$VENV/bin/python" -m datalayer.gateway "$@" ;;
   mqtt) need_venv; exec "$VENV/bin/python" -m datalayer.mqtt_tool "$@" ;;
+  sql)
+    if [[ $# -gt 0 ]]; then docker exec -i appliance-plant-db-1 psql -U plant -d plant -c "$1"
+    else docker exec -it appliance-plant-db-1 psql -U plant -d plant; fi ;;
   browse) need_venv; exec "$VENV/bin/python" -m datalayer.browse "$@" ;;
   read|subscribe|events|write|call) need_venv; exec "$VENV/bin/python" -m datalayer.client "$command" "$@" ;;
   notebook) need_venv; exec "$VENV/bin/jupyter" lab --notebook-dir="$HERE/notebooks" ;;

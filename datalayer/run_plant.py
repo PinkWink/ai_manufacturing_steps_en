@@ -11,7 +11,7 @@ import time
 
 from plant.scenarios import Scenario
 from plant.sim import Plant
-from .opcua_server import PlantServer
+from .control_server import ControlServer
 
 
 async def main():
@@ -26,7 +26,7 @@ async def main():
     plant = Plant(start=now - dt.timedelta(hours=args.backfill))
     if not args.calm:
         plant.scenario = Scenario()
-    server = PlantServer(plant)
+    server = ControlServer(plant)            # the full server: values, events, alarms, methods
     await server.start_async()
     print(f"OPC UA server at {server.endpoint}   plant time starts at {plant.start:%Y-%m-%d %H:%M:%S} UTC", flush=True)
     if args.backfill:                    # give the gateway time to connect, or the first events have no listener
