@@ -44,7 +44,7 @@ cd ai_manufacturing_steps_en
 | eject | 10 s | the take-out arm lifts the part out and puts it on the table |
 
 - one cycle takes about 57 s at the nominal setpoints
-- the `Speed` slider makes plant time run up to 20 times faster
+- `Speed` makes plant time run faster: the slider goes up to 20, the buttons jump to `x1`, `x5`, `x10`
 - the `View` buttons move the camera: `Machine`, `Mold`, `Part`
 
 ## 4. Molding conditions

@@ -45,7 +45,9 @@ class InjectionPanel:
                         speed = ui.FloatSlider(min=1, max=20, step=1)
                         speed.model.set_value(args.speed)
                         speed.model.add_value_changed_fn(lambda mdl: setattr(args, "speed", mdl.as_float))
-                        self.run_button = ui.Button("Stop", width=90, clicked_fn=self._toggle)
+                        for times in (1, 5, 10):
+                            ui.Button(f"x{times}", width=44, clicked_fn=lambda v=times: speed.model.set_value(float(v)))
+                        self.run_button = ui.Button("Stop", width=70, clicked_fn=self._toggle)
                     self._title("Live values")
                     self.live = {}
                     for key, text, unit in LIVE_ROWS:
