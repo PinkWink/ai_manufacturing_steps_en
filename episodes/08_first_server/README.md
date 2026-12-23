@@ -102,7 +102,7 @@ Objects
 ```
 
 - the client reads the seven values again every second
-- press `Cold mold` in the panel of Isaac Sim: from the next shot on, `MoldTemperature` is about 52 degC in the terminal as well
+- press `Cold mold` in the panel of Isaac Sim: from the next shot on, `MoldTemperature` is about 8 degC lower in the terminal as well
 - the server writes new values into its nodes twice per second
 - `Ctrl + C` stops the client; the server and the machine keep running
 

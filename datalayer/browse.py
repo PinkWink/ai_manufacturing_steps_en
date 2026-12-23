@@ -51,6 +51,7 @@ def main():
         client.connect()
     except OSError:
         print(f"no OPC UA server at {args.endpoint} - start one first, e.g. ./scripts/plant step 8")
+        client.tloop.stop()                                       # the client runs a thread of its own: end it
         return
     try:
         ours = client.get_namespace_index(tags.NAMESPACE)
