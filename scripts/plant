@@ -31,12 +31,18 @@ Usage: ./scripts/plant <command>
 
   Data layer
     setup                  create .venv and install the Python packages (once)
-    up                     start MQTT broker, TimescaleDB and Grafana (docker)
+    up [service]           start MQTT broker, TimescaleDB and Grafana (docker); only one with e.g.  up mqtt
     down                   stop them (the stored data stays)
     run [options]          run the plant without Isaac Sim, the gateway and the recorder
                            --backfill 8   first produce the last 8 hours, then continue in real time
     stop                   stop plant, gateway and recorder
     status                 what is running, how many rows are stored
+
+  MQTT
+    mqtt sub <topic>       print the messages of a topic, e.g.  ./scripts/plant mqtt sub "demo/#"
+                           --id listener --qos 1   a subscriber the broker remembers
+    mqtt pub <topic> <msg> publish one message;  --retain  --qos 1
+    mqtt device <name>     a device with a last will: online now, "offline" if it dies
 
   Analysis
     notebook               open JupyterLab in notebooks/
@@ -57,7 +63,7 @@ case "$command" in
         && echo "ok: asyncua for Isaac Sim's Python in .isaac_packages" \
         || echo "note: could not install asyncua for Isaac Sim (needed from episode 8 on)"
     fi ;;
-  up)    $COMPOSE up -d ;;
+  up)    $COMPOSE up -d "$@" ;;
   down)  $COMPOSE down ;;
   step)
     n="$(printf '%02d' "$1")"; shift
@@ -82,6 +88,7 @@ case "$command" in
     docker exec appliance-plant-db-1 psql -U plant -d plant -tAc \
       "SELECT 'shots: ' || count(*) FROM shots UNION ALL SELECT 'inspections: ' || count(*) FROM inspections
        UNION ALL SELECT 'paint_panels: ' || count(*) FROM paint_panels UNION ALL SELECT 'tag_values: ' || count(*) FROM tag_values" ;;
+  mqtt) need_venv; exec "$VENV/bin/python" -m datalayer.mqtt_tool "$@" ;;
   browse) need_venv; exec "$VENV/bin/python" -m datalayer.browse "$@" ;;
   read|subscribe|events|write|call) need_venv; exec "$VENV/bin/python" -m datalayer.client "$command" "$@" ;;
   notebook) need_venv; exec "$VENV/bin/jupyter" lab --notebook-dir="$HERE/notebooks" ;;
