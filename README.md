@@ -42,6 +42,7 @@ It is plain Python with NumPy and runs without Isaac Sim.
 | 9 | `factory/step09_plant_server.py` | the whole plant with the OPC UA server of every value |
 | 11 | `factory/step11_alarms.py` | the line of episode 6 with alarms and events |
 | 12 | `factory/step12_control.py` | the same line with writable setpoints, methods and handshake signals |
+| 17 | `factory/step17_mobile_robot.py` | the line of episode 6 with a mobile robot on a fixed path |
 
 ## Episodes
 
@@ -64,6 +65,7 @@ Each episode has a guide with its commands and tables.
 | 14 | [Topic Design and Events](episodes/14_topic_design/README.md) |
 | 15 | [Storing Data in TimescaleDB](episodes/15_timescaledb/README.md) |
 | 16 | [A Live Dashboard with Grafana](episodes/16_grafana/README.md) |
+| 17 | [A Mobile Robot on a Fixed Path](episodes/17_mobile_robot/README.md) |
 | 22 | [Looking at the Process](episodes/22_looking_at_the_process/README.md) |
 
 ## Requirements
