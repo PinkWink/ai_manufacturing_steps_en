@@ -34,7 +34,7 @@ VIEWS.update(views(layout.MACHINE_X["IMM-02"]))
 VIEWS.update(hydraulic.views())
 VIEWS["line"] = ((-3.2, -16.0, 7.5), (-3.2, 1.5, 0.8))
 x2 = layout.MACHINE_X["IMM-02"]
-VIEWS["machine"] = ((x2 + 1.8, -4.2, 4.2), (x2, 2.2, 1.0))      # past the take-out frames, onto IMM-02 and the belt
+VIEWS["machine"] = ((x2 + 1.0, -6.5, 7.5), (x2, 2.0, 1.1))      # the three machines and the belt, from above
 VIEWS["belt"] = ((3.5, -5.0, 3.2), (-1.0, 0.3, 0.8))
 fa.set_camera(*VIEWS["line"])
 panel = None

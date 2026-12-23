@@ -84,7 +84,7 @@ git pull
 | Button | What you see |
 |---|---|
 | Line | the whole line |
-| Machine | IMM-02 from close up |
+| Machine | the three machines and the belt, from above |
 | Belt | along the belt, from the far end |
 | Hydraulic | the hydraulic unit |
 
