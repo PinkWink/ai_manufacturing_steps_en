@@ -58,3 +58,7 @@ Each episode has a guide with its commands and tables.
 - Ubuntu 24.04, NVIDIA RTX GPU, Isaac Sim 5.1 (factory layer)
 - Docker with the compose plugin (data layer)
 - Python 3.12
+
+## License
+
+MIT. See [LICENSE](LICENSE). The factory building is the NVIDIA sample asset `Simple_Warehouse`; it is loaded from the NVIDIA asset server and is not part of this repository.
