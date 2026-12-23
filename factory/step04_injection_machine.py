@@ -40,9 +40,9 @@ if not args.headless:
 def tick(dt):
     for event in plant.step(dt):
         if event["type"] == "shot":
-            print(f"{event['time']:%H:%M:%S} {event['machine_id']} #{event['shot_no']:<3}"
+            print(f"{event['time']:%H:%M:%S} {event['machine_id']} #{event['shot_no']}"
                   f" mold {event['mold_temp_c']:.1f} melt {event['melt_temp_c']:.1f} inj {event['inj_pressure_mpa']:.1f}"
-                  f" hold {event['hold_pressure_mpa']:.1f} x {event['hold_time_s']:.1f}s cool {event['cooling_time_s']:.1f}s"
+                  f" hold {event['hold_pressure_mpa']:.1f}/{event['hold_time_s']:.1f}s cool {event['cooling_time_s']:.1f}s"
                   f" cycle {event['cycle_time_s']:.1f}s  {DEFECT_TEXT[event['defect']]}", flush=True)
     view.update(machine)
     if panel:
