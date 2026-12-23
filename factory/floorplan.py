@@ -20,7 +20,10 @@ def stations():
 
 
 def views():
-    return {"plan": ((2.0, -7.5, 9.0), (2.0, 2.6, 0.0)),
+    """Camera views for the empty factory: the whole line, along the line, the molding area from above, the origin."""
+    return {"overview": ((1.0, -27.0, 12.0), (1.0, 2.5, 1.5)),
+            "floor": ((-17.0, -11.0, 7.0), (-2.0, 2.0, 0.5)),
+            "plan": ((-5.5, -12.0, 9.4), (-5.5, 2.5, 0.0)),
             "origin": ((4.2, -5.2, 3.4), (-0.4, 1.2, 0.4))}
 
 
@@ -34,7 +37,7 @@ def build_floor_plan(kit, labels):
     labels.add("axis/x", "X", (2.25, 0, 0.15), 24, RED)
     labels.add("axis/y", "Y", (0, 2.25, 0.15), 24, GREEN)
     labels.add("axis/z", "Z", (0, 0, 2.25), 24, BLUE)
-    labels.add("axis/o", "origin (0, 0, 0)", (0.0, -0.75, 0.25), 18)
+    labels.add("axis/o", "origin (0, 0, 0)", (-0.3, -1.25, 0.2), 18)
     w = 0.07
     for name, (x0, y0, x1, y1, episode) in stations().items():
         p = "/World/FloorPlan/" + name.replace("-", "_").replace(" ", "_")
