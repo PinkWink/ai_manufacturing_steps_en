@@ -25,7 +25,10 @@ services:
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
-    volumes: ["grafana-data:/var/lib/grafana"]
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro       # the data source and the dashboard, ready at the first start
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
 volumes:
   db-data:
   grafana-data:

@@ -1,0 +1,15 @@
+# Grafana reads this file when it starts: the plant database is there as a data source, nothing to click.
+apiVersion: 1
+datasources:
+  - name: Plant
+    uid: plant
+    type: grafana-postgresql-datasource
+    url: db:5432                      # the service "db" of docker-compose.yml
+    user: plant
+    secureJsonData:
+      password: plant
+    jsonData:
+      database: plant
+      sslmode: disable
+      timescaledb: true
+    isDefault: true
