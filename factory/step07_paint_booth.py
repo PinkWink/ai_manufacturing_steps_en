@@ -15,7 +15,7 @@ from factory import hydraulic, inspection, paint  # noqa: E402
 from factory.conveyor import ConveyorView  # noqa: E402
 from factory.hall import VIEWS, build_hall  # noqa: E402
 from factory.injection import InjectionMachineView, views  # noqa: E402
-from factory.panels import LinePanel  # noqa: E402
+from factory.panels import PAINT_TEXT, PaintPanel  # noqa: E402
 from factory.shapes import Kit  # noqa: E402
 from plant import layout  # noqa: E402
 from plant.sim import Plant  # noqa: E402
@@ -36,24 +36,22 @@ VIEWS.update(views(layout.MACHINE_X["IMM-02"]))
 VIEWS.update(hydraulic.views())
 VIEWS.update(inspection.views())
 VIEWS.update(paint.views())
-VIEWS["line"] = ((-3.0, -11.5, 6.5), (-3.0, 2.5, 1.0))
-VIEWS["belt"] = ((3.5, -5.0, 3.2), (-1.0, 0.3, 0.8))
+VIEWS["overview"] = ((3.0, -31.0, 12.0), (3.0, 1.5, 1.0))          # the whole line, from the hydraulic unit to the booth
 fa.set_camera(*VIEWS["overview"])
 panel = None
 if not args.headless:
-    panel = LinePanel(plant, args)
+    buttons = ("overview", "paint", "guns", "exit")
+    panel = PaintPanel(plant, args, buttons, lambda name: fa.set_camera(*VIEWS[name]), inspection=inspection_view)
     fa.hide_editor_windows(panel.window)
 
 
 def tick(dt):
     events = plant.step(dt)
     for event in events:
-        if event["type"] == "inspection":
-            print(f"{event['time']:%H:%M:%S}  inspection {event['inspect_no']:>3}  {event['machine_id']}  "
-                  f"{event['result']:<4}  {event['defect_type']}", flush=True)
-        elif event["type"] == "paint":
-            print(f"{event['time']:%H:%M:%S}  paint panel {event['panel_no']:>3}  film {event['film_thickness_um']:.1f} um  "
-                  f"humidity {event['booth_humidity_pct']:.0f} %  ->  {event['defect']}", flush=True)
+        if event["type"] == "paint":
+            print(f"{event['time']:%H:%M:%S}  PB-01  panel {event['panel_no']:>3}  {event['booth_temp_c']:.1f} degC  "
+                  f"{event['booth_humidity_pct']:.1f} %  visc {event['viscosity_s']:.1f} s  film {event['film_thickness_um']:.1f} um"
+                  f"  ->  {PAINT_TEXT[event['defect']]}", flush=True)
     for view, machine in zip(machine_views, plant.machines):
         view.update(machine)
     conveyor.update(plant, dt)
@@ -61,7 +59,7 @@ def tick(dt):
     inspection_view.update(plant, events, dt)
     paint_view.update(plant, events, dt)
     if panel:
-        panel.update()
+        panel.update(events)
 
 
 fa.run(tick, args, VIEWS)

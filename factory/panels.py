@@ -296,6 +296,114 @@ class LinePanel:
                 self.insp["last"].style = {"font_size": 18, "color": GREEN if good else RED}
 
 
+PAINT_LABEL = dict(booth_temp_c="Booth temperature", booth_humidity_pct="Booth humidity",
+                   viscosity_s="Paint viscosity", film_thickness_um="Film thickness")
+PAINT_TEXT = dict(none="GOOD", sag="SAG", pinhole="PINHOLE")
+# conditions worth trying in the booth: name on the button -> setpoints that differ from nominal
+PAINT_TRY = (("Humid air", dict(booth_humidity_pct=75.0)),
+             ("Thick film", dict(film_thickness_um=52.0)))
+
+
+class PaintPanel:
+    """The paint booth: setpoint sliders, the expected defects, the last panels. A short summary of the line below."""
+
+    def __init__(self, plant, args, views=None, set_view=None, inspection=None):
+        import omni.ui as ui
+        self.ui, self.plant, self.args, self.inspection = ui, plant, args, inspection
+        self.history, self.bad = [], 0
+        big = {"font_size": 20}
+        self.window = ui.Window("Paint booth PB-01", width=500, height=1000)
+        with self.window.frame:
+            with ui.ScrollingFrame():
+                with ui.VStack(spacing=6, height=0):
+                    if views:
+                        with ui.HStack(height=28, spacing=4):
+                            ui.Label("View", width=60)
+                            for name in views:
+                                ui.Button(name.capitalize(), clicked_fn=lambda n=name: set_view(n))
+                    with ui.HStack(height=26, spacing=4):
+                        ui.Label("Speed", width=60)
+                        self.speed = ui.FloatSlider(min=1, max=20, step=1)
+                        self.speed.model.set_value(args.speed)
+                        self.speed.model.add_value_changed_fn(lambda mdl: setattr(args, "speed", mdl.as_float))
+                        for n in (1, 5, 10):
+                            ui.Button(f"x{n}", width=44, clicked_fn=lambda n=n: self.speed.model.set_value(float(n)))
+                    self.clock = ui.Label("", height=24, style={"color": CYAN, "font_size": 18})
+                    _title(ui, "Setpoints")
+                    self.sliders = {}
+                    for key, text in PAINT_LABEL.items():
+                        lo, hi = pm.PAINT_RANGE[key]
+                        with ui.HStack(height=26):
+                            ui.Label(text, width=170)
+                            slider = ui.FloatSlider(min=lo, max=hi, step=0.5)
+                            slider.model.set_value(plant.paint["setpoint"][key])
+                            slider.model.add_value_changed_fn(lambda mdl, k=key: self._set(k, mdl.as_float))
+                            ui.Label(pm.PAINT_UNITS[key], width=50, style={"color": GRAY})
+                            self.sliders[key] = slider
+                    with ui.HStack(height=28, spacing=4):
+                        ui.Label("Try", width=60)
+                        for name, change in PAINT_TRY:
+                            ui.Button(name, clicked_fn=lambda c=change: self._try(c))
+                        ui.Button("Nominal", width=90, clicked_fn=lambda: self._try({}))
+                    self.expected = {}
+                    for key, text in (("sag", "Expected sag"), ("pinhole", "Expected pinhole")):
+                        with ui.HStack(height=26):
+                            ui.Label(text, width=170)
+                            self.expected[key] = ui.Label("", style=big)
+                    _title(ui, "Last panel")
+                    self.panel_title = ui.Label("no panel yet", height=24, style=big)
+                    self.values = {}
+                    for key, text in PAINT_LABEL.items():
+                        with ui.HStack(height=22):
+                            ui.Label(text, width=170)
+                            self.values[key] = ui.Label("-")
+                    _title(ui, "Recent panels")
+                    self.count = ui.Label("", height=22)
+                    self.recent = [ui.Label("", height=20, style={"font_size": 15}) for _ in range(6)]
+                    _title(ui, "Injection line")
+                    self.line = [ui.Label("", height=20) for _ in range(2)]
+        self._expected()
+
+    def _set(self, key, value):
+        self.plant.paint["setpoint"][key] = float(value)
+        self._expected()
+
+    def _try(self, change):
+        for key, slider in self.sliders.items():                   # moving a slider also sets the booth
+            slider.model.set_value(change.get(key, pm.PAINT_NOMINAL[key]))
+
+    def _expected(self):
+        for key, rate in pm.expected_paint_defects(self.plant.paint["setpoint"], n=2000).items():
+            self.expected[key].text = f"{100 * rate:.1f} %"
+            self.expected[key].style = {"font_size": 20, "color": GREEN if rate < 0.03 else RED}
+
+    def update(self, events):
+        plant = self.plant
+        self.clock.text = f"Plant time  {plant.now:%H:%M:%S}"
+        for e in events:
+            if e["type"] != "paint":
+                continue
+            good = e["defect"] == "none"
+            self.bad += not good
+            self.panel_title.text = f"Panel {e['panel_no']}:  {PAINT_TEXT[e['defect']]}"
+            self.panel_title.style = {"font_size": 20, "color": GREEN if good else RED}
+            for key in self.values:
+                self.values[key].text = f"{e[key]:.1f} {pm.PAINT_UNITS[key]}"
+            self.history.insert(0, e)
+            del self.history[6:]
+            n = e["panel_no"]
+            self.count.text = f"{n} panels, {self.bad} defective ({100 * self.bad / n:.1f} %)"
+            for label, h in zip(self.recent, self.history):
+                label.text = (f"#{h['panel_no']:<4} {h['booth_temp_c']:4.1f} degC  {h['booth_humidity_pct']:4.1f} %  "
+                              f"visc {h['viscosity_s']:4.1f}  film {h['film_thickness_um']:4.1f}   {PAINT_TEXT[h['defect']]}")
+                label.style = {"font_size": 15, "color": WHITE if h["defect"] == "none" else RED}
+        shots = sum(m.cycle_count for m in plant.machines)
+        bad = sum(m.cycle_count - m.good_count for m in plant.machines)
+        self.line[0].text = f"Shots  {shots}   ({bad} defective)"
+        if self.inspection is not None:
+            self.line[1].text = f"Inspected  {plant.inspect_no}   failed  {self.inspection.failed}   rejected  {self.inspection.rejected}"
+
+
 def _title(ui, text):
     ui.Spacer(height=4)
     ui.Label(text, height=24, style={"color": GRAY, "font_size": 17})

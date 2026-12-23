@@ -9,8 +9,9 @@ PRIMER, PAINTED = (0.55, 0.56, 0.58), (0.93, 0.94, 0.95)
 
 
 def views():
-    return {"paint": ((15.0, -10.5, 3.4), (15.0, 1.0, 2.0)),
-            "paint_exit": ((20.5, -4.5, 2.6), (16.5, 1.0, 1.7))}
+    return {"paint": ((13.5, -9.5, 4.2), (13.5, 1.0, 1.8)),               # the booth from the front
+            "guns": ((SPRAY_X + 0.2, -3.6, 2.4), (SPRAY_X, 1.0, 1.7)),    # through the glass, at the spray guns
+            "exit": ((20.8, -3.8, 2.5), (17.2, 1.0, 1.7))}                # the painted panels as they leave
 
 
 class Panel:

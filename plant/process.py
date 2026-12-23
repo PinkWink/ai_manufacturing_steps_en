@@ -153,6 +153,13 @@ def make_panel(panel_no, setpoint, rng):
     return dict(panel_no=panel_no, **{k: round(x, 2) for k, x in v.items()}, defect=sample_defect(probs, rng))
 
 
+def expected_paint_defects(setpoint, n=4000, seed=0):
+    """Expected share of panels with each paint defect at a setpoint (Monte Carlo over the panel scatter)."""
+    rng = np.random.default_rng(seed)
+    v = {k: setpoint[k] + rng.normal(0.0, PAINT_NOISE[k], n) for k in PAINT_NOMINAL}
+    return {k: float(p.mean()) for k, p in paint_defect_probs(**v).items()}
+
+
 # --------------------------------------------------------------------------------------
 # Hydraulic unit (the pump and motor that feed the injection machines)
 # --------------------------------------------------------------------------------------
