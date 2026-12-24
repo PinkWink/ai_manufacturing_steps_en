@@ -79,6 +79,7 @@ Each episode has a guide with its commands and tables.
 | 24 | [Communication Faults](episodes/24_communication_faults/README.md) |
 | 25 | [Mobile Robot Faults](episodes/25_mobile_robot_faults/README.md) |
 | 26 | [Automatic Data Checks](episodes/26_automatic_data_checks/README.md) |
+| 27 | [OEE](episodes/27_oee/README.md) |
 
 ## Requirements
 

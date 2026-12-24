@@ -84,3 +84,20 @@ def test_a_bad_link_loses_duplicates_and_shifts():
     link.publish("plant/gateway/status", "online", qos=1, retain=True)                     # no JSON: straight through
     assert broker.got[-1] == ("plant/gateway/status", "online")
     assert link.count == dict(lost=2, duplicated=1, shifted=1)
+
+
+def test_a_shift_with_stops():
+    from plant.scenarios import ShiftWithStops
+    from plant.sim import Plant
+
+    plant = Plant(paint=False)
+    plant.scenario = ShiftWithStops()
+    running = {}
+    for minute in range(8 * 60):
+        for _ in range(60):
+            plant.step(1.0)
+        running[minute] = {m.id: m.running for m in plant.machines}
+    assert running[100] == {"IMM-01": False, "IMM-02": True, "IMM-03": True}             # the jam, 1.6 h to 2.0 h
+    assert not any(running[250].values()) and all(running[280].values())               # the break, 4.0 h to 4.5 h
+    shots = {m.id: m.cycle_count for m in plant.machines}
+    assert shots["IMM-01"] < shots["IMM-02"] and 400 < shots["IMM-01"] < 460           # about 505 without stops

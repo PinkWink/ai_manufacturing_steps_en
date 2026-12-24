@@ -55,3 +55,35 @@ class Scenario:
                 m.offset[d.key] = m.offset.get(d.key, 0.0) + amount
             else:                                                # a setpoint change is visible to everyone
                 m.setpoint[d.key] = pm.INJ_NOMINAL[d.key] + amount
+
+
+# ---- episode 27: stops ------------------------------------------------------------------------
+@dataclass
+class Stop:
+    name: str
+    machine_id: str          # one machine, or "all"
+    start_h: float           # hours into the shift
+    end_h: float
+    planned: bool = False    # a planned stop (a break) is not a loss of availability
+
+
+DAY_STOPS = (
+    Stop("ejector jammed", "IMM-01", 1.6, 2.0),
+    Stop("lunch break", "all", 4.0, 4.5, planned=True),
+    Stop("waiting for material", "IMM-03", 5.6, 5.8),
+    Stop("mold cleaning", "IMM-02", 7.0, 7.25),
+)
+
+
+class ShiftWithStops(Scenario):
+    """The disturbances of the day shift, and machines that stand still for a while."""
+
+    def __init__(self, disturbances=DAY_SHIFT, stops=DAY_STOPS):
+        super().__init__(disturbances)
+        self.stops = stops
+
+    def apply(self, plant):
+        super().apply(plant)
+        shift_h = (plant.t % SHIFT_S) / 3600.0
+        for m in plant.machines:                 # a stopped machine finishes its cycle, then waits
+            m.running = not any(s.start_h <= shift_h < s.end_h and s.machine_id in (m.id, "all") for s in self.stops)
