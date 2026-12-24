@@ -82,6 +82,7 @@ Each episode has a guide with its commands and tables.
 | 27 | [OEE](episodes/27_oee/README.md) |
 | 28 | [SPC Control Charts](episodes/28_spc_control_charts/README.md) |
 | 29 | [First Model: A Decision Tree](episodes/29_decision_tree/README.md) |
+| 30 | [Random Forest and How to Score a Model](episodes/30_random_forest/README.md) |
 
 ## Requirements
 
