@@ -1,6 +1,6 @@
 """Send one VDA 5050 message to the robot by hand: what a fleet control does, one message at a time.
 
-    python -m fleet.send order T-001 N6 N2 N1:pick N2 N3 N4 N5:drop N6     an order along these nodes
+    python -m fleet.send order T1 N6 N2 N1:pick N2 N3 N4 N5:drop N6     an order along these nodes
     python -m fleet.send cancel                                             the instant action cancelOrder
     The command waits until the robot has finished or rejected it, and says which; --no-wait returns at once.
     add --show to print the message as a short table instead of sending it, --json to print all of it
@@ -32,7 +32,7 @@ def header(serial, name, keep=True):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("what", choices=("order", "cancel"))
-    p.add_argument("args", nargs="*", help="order: an orderId, then the nodes, e.g. T-001 N6 N2 N1:pick")
+    p.add_argument("args", nargs="*", help="order: an orderId, then the nodes, e.g. T1 N6 N2 N1:pick")
     p.add_argument("--robot", default="MR-01")
     p.add_argument("--show", action="store_true", help="print the message as a short table, do not send it")
     p.add_argument("--json", action="store_true", help="print the whole message, do not send it")
