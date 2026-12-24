@@ -22,7 +22,8 @@ async def main():
     p.add_argument("--backfill-speed", type=float, default=60.0)
     p.add_argument("--hours", type=float, default=0.0, help="stop after this many plant hours (0 = run until Ctrl+C)")
     p.add_argument("--calm", action="store_true", help="no disturbances: every machine runs at its setpoints")
-    p.add_argument("--faults", choices=("equipment",), help="put faults into the data: equipment = the sensor faults of episode 23")
+    p.add_argument("--faults", choices=("equipment", "link"),
+                   help="equipment: the sensor faults of episode 23. link: the plant is not changed; scripts/plant starts the gateway of episode 24")
     args = p.parse_args()
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     plant = Plant(start=now - dt.timedelta(hours=args.backfill))

@@ -46,3 +46,41 @@ def test_the_server_sends_the_faulty_value_and_the_plant_keeps_the_true_one():
     assert values[("IMM-03", "Setpoints", "MoldTemperature")] == 60.0 and values[("IMM-02", "Process", "MoldTemperature")] == 61.0
     assert happened[0][1]["MoldTemperature"] == 3276.7 and happened[0][1]["MeltTemperature"] == 230.0 and happened[0][1]["ShotNo"] == 1
     assert plant.machine("IMM-03").live["mold_temp_c"] < 100
+
+
+def test_a_bad_link_loses_duplicates_and_shifts():
+    import datetime as dt
+    import json
+
+    from datalayer.gateway_faults import BadLink, LinkFault
+
+    class Broker:
+        def __init__(self):
+            self.got = []
+
+        def publish(self, topic, payload=None, qos=0, retain=False):
+            self.got.append((topic, payload))
+            return "sent"
+
+    broker = Broker()
+    link = BadLink(broker, [LinkFault("a", "outage", 1.0, 2.0), LinkFault("b", "duplicate", 3.0, 4.0),
+                            LinkFault("c", "clock", 5.0, equipment="VI-01", shift_s=-75.0)])
+    start = dt.datetime(2026, 1, 1, 8, 0, tzinfo=dt.timezone.utc)
+
+    def send(hours, topic, **data):
+        stamp = start + dt.timedelta(hours=hours)
+        before = len(broker.got)
+        link.publish(topic, json.dumps(dict(time=stamp.isoformat(), **data)), qos=1)
+        return [json.loads(p) for _, p in broker.got[before:]]
+
+    live, shot, inspection = "plant/InjectionLine/IMM-01/Process/Pressure", "plant/InjectionLine/IMM-01/events/shot", "plant/InjectionLine/VI-01/events/inspection"
+    assert len(send(0.0, live, value=1.0)) == 1
+    assert send(1.5, live, value=1.0) == [] and send(1.5, shot, shot_no=7) == []          # the link is down: lost
+    assert len(send(2.0, shot, shot_no=8)) == 1
+    assert len(send(3.5, shot, shot_no=9)) == 2 and len(send(3.5, live, value=1.0)) == 1     # only events are sent twice
+    late = send(5.5, inspection, inspect_no=3)
+    assert dt.datetime.fromisoformat(late[0]["time"]) == start + dt.timedelta(hours=5.5, seconds=-75)
+    assert dt.datetime.fromisoformat(send(5.5, shot, shot_no=10)[0]["time"]) == start + dt.timedelta(hours=5.5)
+    link.publish("plant/gateway/status", "online", qos=1, retain=True)                     # no JSON: straight through
+    assert broker.got[-1] == ("plant/gateway/status", "online")
+    assert link.count == dict(lost=2, duplicated=1, shifted=1)
