@@ -203,7 +203,7 @@ class LinePanel:
                             for mid, name, change in MACHINE_TRY:
                                 if mid in self.rows:
                                     ui.Button(f"{mid}: {name.lower()}", clicked_fn=lambda m=mid, c=change: self._machine_try(m, c))
-                            ui.Button("Nominal", width=80, clicked_fn=self._machines_nominal)
+                            ui.Button("Nominal", width=80, clicked_fn=lambda: self._machines_nominal())
                     if plant.pump:
                         _title(ui, "Hydraulic unit HU-01")
                         self.pump = {}

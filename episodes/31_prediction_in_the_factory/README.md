@@ -93,6 +93,7 @@ predictor: 200 trees, alarm at risk >= 0.3   waiting for shots on mqtt://127.0.0
 
 - the alarm is there one belt ride before the verdict: 144 s for `IMM-01`, 94 s for `IMM-02`, 44 s for `IMM-03`
 - in that time the line makes more bad parts; an operator who reacts to the alarm saves them
+- the row `Shots` of the panel shows `FLOW MARK` at once: the simulation knows what it made. A real machine does not; there, only the camera finds out
 - `IMM-03: short cooling` does the same for the third machine; `Nominal` ends both
 - a line with `PASS  <- alarm` is a false alarm, a line with `NO alarm: missed` a bad part the model did not see
 

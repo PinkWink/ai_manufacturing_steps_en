@@ -49,7 +49,7 @@ fa.set_camera(*VIEWS["line"])
 risk = RiskFeed()
 RED, GREEN = abgr((1.0, 0.25, 0.25)), abgr((0.3, 0.9, 0.4))
 for m in plant.machines:
-    labels.add("risk/" + m.id, "", (layout.MACHINE_X[m.id], 4.2, 3.5), 24)        # below the name of the machine
+    labels.add("risk/" + m.id, "", (layout.MACHINE_X[m.id], 4.2, 4.6), 26)        # above the name of the machine
 panel = None
 if not args.headless:
     buttons = ("line", "inspection", "part", "reject")
