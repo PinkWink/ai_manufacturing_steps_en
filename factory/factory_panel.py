@@ -55,7 +55,6 @@ class FactoryPanel:
                         + [("Nominal", self._line_nominal)])
                     _title(ui, "Mobile robot MR-01")
                     value("robot", "State")
-                    value("delivered", "Totes delivered")
                     _title(ui, "Hydraulic unit HU-01")
                     value("rms", "Vibration RMS")
                     row("Try", [(name, lambda a=age: self._pump(a)) for name, age in PUMP_TRY[:2]])
@@ -63,11 +62,12 @@ class FactoryPanel:
                     row("Try", [(name, lambda c=change: self._booth(c)) for name, change in PAINT_TRY[:1]]
                         + [("Scratch", scratch), ("Nominal", lambda: self._booth({}))])
                     self.provider = ui.ByteImageProvider()
-                    with ui.HStack(height=186):
-                        ui.Spacer(width=130)
-                        ui.ImageWithProvider(self.provider, width=180, height=180)
-                    value("panel", "Panel")
-                    value("verdict", "Verdict")
+                    with ui.HStack(height=124, spacing=10):
+                        ui.ImageWithProvider(self.provider, width=120, height=120)
+                        with ui.VStack(spacing=4):
+                            ui.Spacer(height=18)
+                            for key in ("panel", "truth", "verdict"):
+                                self.rows[key] = ui.Label("-", height=24, style=big)
 
     def _line_nominal(self):
         for m in self.plant.machines:
@@ -111,15 +111,15 @@ class FactoryPanel:
             on = now - self.heard[key] < quiet_s and self.heard[key] > 0
             self.rows[key].text = "running" if on else "not heard"
             self.rows[key].style = {"font_size": 18, "color": GREEN if on else GRAY}
-        self.rows["robot"].text = t.state + (f"   {t.edge}" if t.target else f"   at {t.node}")
+        self.rows["robot"].text = t.state + (f"   {t.edge}" if t.target else f"   at {t.node}") + f"   ·   {t.delivered} totes delivered"
         self.rows["robot"].style = {"font_size": 18, "color": GREEN if t.state == "driving" else WHITE}
-        self.rows["delivered"].text = str(t.delivered)
         rms = plant.pump_live.get("vibration_rms_g", 0.0)
         self.rows["rms"].text = f"{rms:.2f} g"
         self.rows["rms"].style = {"font_size": 18, "color": GREEN if rms < pm.PUMP_RMS_WARN else AMBER if rms < pm.PUMP_RMS_ALARM else RED}
         s = self.shown
         if s:
-            self.rows["panel"].text = f"#{s['no']}   the simulation made {s['truth']}"
+            self.rows["panel"].text = f"panel {s['no']}"
+            self.rows["truth"].text = f"the simulation made: {s['truth']}"
             v = s["verdict"]
-            self.rows["verdict"].text = (("ALARM   " + v["cnn"]) if v["alarm"] else "ok") if v else "-"
+            self.rows["verdict"].text = "the model says: " + ((("ALARM   " + v["cnn"]) if v["alarm"] else "ok") if v else "-")
             self.rows["verdict"].style = {"font_size": 18, "color": (RED if v["alarm"] else GREEN) if v else GRAY}

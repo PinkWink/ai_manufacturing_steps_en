@@ -109,12 +109,12 @@ case "$command" in
   helpers)
     need_venv; mkdir -p "$LOGS"
     "$HERE/scripts/stop_datalayer.sh"; sleep 1
-    nohup "$VENV/bin/python" -u -m datalayer.gateway > "$LOGS/gateway.log" 2>&1 &
+    nohup "$VENV/bin/python" -u -m datalayer.gateway > "$LOGS/gateway.log" 2>&1 < /dev/null &
     sleep 3
     grep -q "^gateway:" "$LOGS/gateway.log" || { echo "no OPC UA server: start the factory first, ./scripts/plant step 42"; "$HERE/scripts/stop_datalayer.sh"; exit 1; }
-    nohup "$VENV/bin/python" -u -m ml.predict > "$LOGS/predict.log" 2>&1 &
-    nohup "$VENV/bin/python" -u -m fleet.control > "$LOGS/fleet.log" 2>&1 &
-    nohup "$VENV/bin/python" -u -m ml.inspect > "$LOGS/inspect.log" 2>&1 &
+    nohup "$VENV/bin/python" -u -m ml.predict > "$LOGS/predict.log" 2>&1 < /dev/null &
+    nohup "$VENV/bin/python" -u -m fleet.control > "$LOGS/fleet.log" 2>&1 < /dev/null &
+    nohup "$VENV/bin/python" -u -m ml.inspect > "$LOGS/inspect.log" 2>&1 < /dev/null &
     sleep 6
     for name in gateway predict fleet inspect; do echo "$name: $(head -n 1 "$LOGS/$name.log" | cut -c1-110)"; done
     echo "logs: tail -f data/logs/predict.log data/logs/fleet.log data/logs/inspect.log   stop them: ./scripts/plant stop" ;;
