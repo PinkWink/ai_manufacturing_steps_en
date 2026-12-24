@@ -46,6 +46,7 @@ It is plain Python with NumPy and runs without Isaac Sim.
 | 18 | `factory/step18_vda5050.py` | step 17; the robot reports its connection and state over VDA 5050 |
 | 19 | `factory/step19_orders.py` | the robot waits for VDA 5050 orders and reports their progress |
 | 20 | `factory/step20_fleet_control.py` | step 19 with station signals in OPC UA, for the fleet control program |
+| 25 | `factory/step25_robot_faults.py` | step 20 with three faults of the robot: blocked, a closed edge, no connection |
 
 ## Episodes
 
@@ -76,6 +77,7 @@ Each episode has a guide with its commands and tables.
 | 22 | [Looking at the Process](episodes/22_looking_at_the_process/README.md) |
 | 23 | [Equipment Faults](episodes/23_equipment_faults/README.md) |
 | 24 | [Communication Faults](episodes/24_communication_faults/README.md) |
+| 25 | [Mobile Robot Faults](episodes/25_mobile_robot_faults/README.md) |
 
 ## Requirements
 

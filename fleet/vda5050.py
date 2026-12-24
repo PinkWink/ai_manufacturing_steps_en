@@ -53,7 +53,8 @@ def state_of_charge(transport):
 
 def driving(transport):
     """True while the robot drives, and also in the instant between two edges."""
-    return transport.state == "driving" or bool(transport.tasks and transport.tasks[0][0] == "drive")
+    moving = transport.state == "driving" or bool(transport.tasks and transport.tasks[0][0] == "drive")
+    return moving and not getattr(transport, "blocked", False)                # a blocked robot stands (episode 25)
 
 
 def state_message(header, transport, robot=None):
