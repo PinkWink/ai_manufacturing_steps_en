@@ -34,7 +34,7 @@ class TransportPanel:
                     with ui.HStack(height=28, spacing=4):
                         ui.Label("Try", width=60)
                         for text, fn in tries or [("Call the robot now", transport.call)]:
-                            ui.Button(text, clicked_fn=fn)
+                            ui.Button(text, clicked_fn=lambda fn=fn: fn())      # a function of our own: omni.ui keeps it alive
                     _title(ui, "Totes")
                     for key, text in (("tote", "Parts in the tote"), ("full", "Full totes waiting"), ("delivered", "Totes delivered")):
                         with ui.HStack(height=24):
