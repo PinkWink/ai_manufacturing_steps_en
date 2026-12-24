@@ -4,7 +4,7 @@ from .panels import CYAN, GRAY, GREEN, WHITE, _title
 
 
 class TransportPanel:
-    def __init__(self, plant, transport, args, views, set_view):
+    def __init__(self, plant, transport, args, views, set_view, tries=None):
         import omni.ui as ui
         self.plant, self.transport = plant, transport
         self.window = ui.Window("Mobile robot MR-01", width=500, height=1000)
@@ -33,7 +33,8 @@ class TransportPanel:
                             self.rows[key] = ui.Label("", style=big)
                     with ui.HStack(height=28, spacing=4):
                         ui.Label("Try", width=60)
-                        ui.Button("Call the robot now", clicked_fn=transport.call)
+                        for text, fn in tries or [("Call the robot now", transport.call)]:
+                            ui.Button(text, clicked_fn=fn)
                     _title(ui, "Totes")
                     for key, text in (("tote", "Parts in the tote"), ("full", "Full totes waiting"), ("delivered", "Totes delivered")):
                         with ui.HStack(height=24):

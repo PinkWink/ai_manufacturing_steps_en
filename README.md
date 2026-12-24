@@ -45,6 +45,7 @@ It is plain Python with NumPy and runs without Isaac Sim.
 | 17 | `factory/step17_mobile_robot.py` | the line of episode 6 with a mobile robot on a fixed path |
 | 18 | `factory/step18_vda5050.py` | step 17; the robot reports its connection and state over VDA 5050 |
 | 19 | `factory/step19_orders.py` | the robot waits for VDA 5050 orders and reports their progress |
+| 20 | `factory/step20_fleet_control.py` | step 19 with station signals in OPC UA, for the fleet control program |
 
 ## Episodes
 
@@ -70,6 +71,7 @@ Each episode has a guide with its commands and tables.
 | 17 | [A Mobile Robot on a Fixed Path](episodes/17_mobile_robot/README.md) |
 | 18 | [VDA 5050 in Brief](episodes/18_vda5050/README.md) |
 | 19 | [Orders and State](episodes/19_orders_and_state/README.md) |
+| 20 | [A Small Fleet Control Program](episodes/20_fleet_control/README.md) |
 | 22 | [Looking at the Process](episodes/22_looking_at_the_process/README.md) |
 
 ## Requirements

@@ -54,6 +54,8 @@ Usage: ./scripts/plant <command>
     vda cancel             send the instant action cancelOrder
                            both wait until the robot has ended it;  --no-wait  returns at once
 
+    fleet                  the fleet control program of episode 20;  Ctrl+C stops
+
   Analysis
     notebook               open JupyterLab in notebooks/
 USAGE
@@ -101,6 +103,7 @@ case "$command" in
       || echo "database: not running" ;;
   gateway) need_venv; exec "$VENV/bin/python" -m datalayer.gateway "$@" ;;
   mqtt) need_venv; exec "$VENV/bin/python" -m datalayer.mqtt_tool "$@" ;;
+  fleet) need_venv; exec "$VENV/bin/python" -m fleet.control "$@" ;;
   vda)
     need_venv
     case "${1:-}" in

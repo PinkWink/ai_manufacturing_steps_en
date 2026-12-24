@@ -78,7 +78,7 @@ class MobileRobotView:
             k.box(path + f"/Wall{j}", (wx, wy, sz), (dx, dy, sz / 2), mat=mat)
         return group
 
-    def update(self, transport, dt):
+    def update(self, transport, dt, on_pallet=None):
         x, y, yaw = transport.pose
         turn = (yaw - self.yaw + 180.0) % 360.0 - 180.0           # turn on the spot, but not in one frame
         self.yaw += max(-240.0 * dt, min(240.0 * dt, turn)) if dt > 0 else turn
@@ -95,5 +95,5 @@ class MobileRobotView:
             part.show(j < shown)
         labels.set("pick", f"tote {shown} / {layout.TOTE_SIZE}" + (f"   +{transport.full_totes - 1} full" if transport.full_totes > 1 else ""))
         for j, tote in enumerate(self.stack):
-            tote.show(j < transport.delivered % (len(self.stack) + 1))
+            tote.show(j < (transport.delivered % (len(self.stack) + 1) if on_pallet is None else on_pallet))
         labels.set("drop", f"delivered {transport.delivered}")
