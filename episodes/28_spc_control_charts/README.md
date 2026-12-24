@@ -82,7 +82,7 @@ ucl, lcl = center + A2 * mean_range, center - A2 * mean_range
 ## 6. The chart
 
 - one point per subgroup; a point outside the limits is drawn in red
-- the first red point is at 22:11, about 15 minutes after the cooling water valve began to stick: the temperature drifts down for a quarter of an hour
+- the first red point comes about 15 minutes after the cooling water valve began to stick: the temperature drifts down for a quarter of an hour
 - failed parts of `IMM-02` around that time: none before the first red point, 19 after it
 - the chart watches a cause, the mold temperature; the inspection sees the effect, later
 
@@ -106,7 +106,7 @@ eight = groups[run == 8]
 
 ## 8. Another machine
 
-- the same code on the holding pressure of `IMM-01`: the chart turns red at 01:35, when the pressure sags
+- the same code on the holding pressure of `IMM-01`: the chart turns red about four and a half hours into the shift, when the pressure sags
 - subgroups, limits from a calm time, two rules: that is the whole method
 
 ## 9. Stop
