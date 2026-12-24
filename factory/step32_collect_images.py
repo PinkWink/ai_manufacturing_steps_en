@@ -2,6 +2,7 @@
 
 Run:  ./scripts/plant step 32                       look around, change the light, take pictures with the buttons
       ./scripts/plant step 32 --collect 600         take 600 pictures and quit (add --headless: no window)
+      ... --swing 3 --out data/images/paint_swing   episode 33: a panel that swings, into a folder of its own
 
 The pictures go to data/images/paint/, with one row each in labels.csv.
 """
@@ -17,6 +18,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--collect", type=int, default=0, help="take this many pictures, then quit")
 parser.add_argument("--out", default=str(Path(__file__).resolve().parents[1] / "data" / "images" / "paint"))
 parser.add_argument("--seed", type=int, default=32)
+parser.add_argument("--swing", type=float, default=1.0, help="episode 33: 3 lets the panel move and turn three times as far")
 own = parser.parse_known_args()[0]
 app, stage = fa.start(headless=args.headless)
 
@@ -32,7 +34,7 @@ build_hall(kit)
 labels = fa.Labels()
 booth = paint.PaintBoothView(kit, labels)                 # the booth of episode 7 stands still: the panels come from there
 cell = paint_inspection.PaintInspectionCell(kit, labels)
-collector = Collector(cell, own.out, own.seed)
+collector = Collector(cell, own.out, own.seed, own.swing)
 rng = np.random.default_rng(own.seed)                     # for the buttons of the panel
 VIEWS.update(paint_inspection.views())
 fa.set_camera(*VIEWS["cell"])

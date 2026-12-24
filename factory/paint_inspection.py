@@ -129,8 +129,9 @@ class PaintInspectionCell:
                 hole.color((shade,) * 3)
         self.state.update(kind=kind, marks=len(marks), shift_x=round(shift[0], 3), shift_z=round(shift[1], 3), angle=round(angle, 2))
 
-    def new_panel(self, rng, kind):
-        """Another panel of this kind: new marks, a slightly different tone and position. rng: a NumPy Generator."""
+    def new_panel(self, rng, kind, swing=1.0):
+        """Another panel of this kind: new marks, a slightly different tone and position. rng: a NumPy Generator.
+        swing: 1.0 is a panel that hangs almost still; 3.0 moves and turns three times as far."""
         marks = []
         if kind == "sag":
             marks = [(rng.uniform(-0.3, 0.3), rng.uniform(-0.1, 0.5), rng.uniform(0.02, 0.05), rng.uniform(0.10, 0.45), rng.uniform(0.86, 0.94))
@@ -138,14 +139,14 @@ class PaintInspectionCell:
         elif kind == "pinhole":
             marks = [(rng.uniform(-0.33, 0.33), rng.uniform(-0.55, 0.55), rng.uniform(0.006, 0.014), rng.uniform(0.15, 0.35))
                      for _ in range(rng.integers(2, HOLES + 1))]
-        self.show(kind, marks, tone=PAINT * rng.uniform(0.97, 1.03), shift=(rng.uniform(-0.04, 0.04), rng.uniform(-0.04, 0.04)),
-                  angle=rng.uniform(-2.5, 2.5))
+        self.show(kind, marks, tone=PAINT * rng.uniform(0.97, 1.03), shift=(rng.uniform(-0.04, 0.04) * swing, rng.uniform(-0.04, 0.04) * swing),
+                  angle=rng.uniform(-2.5, 2.5) * swing)
 
-    def randomize(self, rng, kind=None, share_good=0.6):
+    def randomize(self, rng, kind=None, share_good=0.6, swing=1.0):
         """A new panel under new light, in front of a new backdrop. Returns what was chosen: the row for labels.csv."""
         if kind is None:
             kind = "good" if rng.random() < share_good else str(rng.choice(KINDS[1:]))
-        self.new_panel(rng, kind)
+        self.new_panel(rng, kind, swing)
         self.set_light(rng.uniform(0.6, 1.4), rng.uniform(0.75, 1.25))
         self.set_backdrop(str(rng.choice(list(BACKDROPS))))
         return dict(self.state)

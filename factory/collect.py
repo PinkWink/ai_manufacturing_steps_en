@@ -19,8 +19,8 @@ COLUMNS = ("file", "label", "light", "balance", "backdrop", "shift_x", "shift_z"
 
 
 class Collector:
-    def __init__(self, cell, folder, seed=32):
-        self.cell, self.folder = cell, Path(folder)
+    def __init__(self, cell, folder, seed=32, swing=1.0):
+        self.cell, self.folder, self.swing = cell, Path(folder), swing
         self.labels = self.folder / "labels.csv"
         self.counts = {kind: 0 for kind in KINDS}
         if self.labels.exists():                                     # go on after the pictures that are there
@@ -43,7 +43,7 @@ class Collector:
     def step(self):
         """One picture: a new random panel, the photo, the file, the row. Returns (image, row)."""
         from PIL import Image
-        what = self.cell.randomize(self.rng)
+        what = self.cell.randomize(self.rng, swing=self.swing) if self.swing != 1.0 else self.cell.randomize(self.rng)
         image = self.cell.capture()
         name = f"{self.total:06d}_{what['kind']}.png"
         self.folder.mkdir(parents=True, exist_ok=True)
