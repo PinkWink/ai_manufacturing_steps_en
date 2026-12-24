@@ -93,14 +93,14 @@ cd ~/ai_manufacturing_steps_en
 
 ```
 watching vda5050/v3/#   Ctrl+C stops
-09:10:02  MR-01/connection  #1    ONLINE  [retained]
-09:10:31  MR-01/state       #4    lastNodeId N6  driving true  loads 0  x  -2.88 y -3.40  charge 95.0 %
-09:10:33  MR-01/state       #5    lastNodeId N2  driving true  loads 0  x   6.90 y -3.31  charge 94.8 %
-09:10:33  MR-01/state       #6    lastNodeId N1  driving false loads 0  x   6.90 y -1.70  charge 94.8 %
-09:10:34  MR-01/state       #7    lastNodeId N1  driving true  loads 1  x   6.90 y -1.80  charge 94.8 %
+09:10:02  MR-01/connection #1   ONLINE  [retained]
+09:10:31  MR-01/state      #4   lastNodeId N6  driving true   loads 0  x  -2.88 y -3.40  95.0 %
+09:10:33  MR-01/state      #5   lastNodeId N2  driving true   loads 0  x   6.90 y -3.31  94.8 %
+09:10:33  MR-01/state      #6   lastNodeId N1  driving false  loads 0  x   6.90 y -1.70  94.8 %
+09:10:34  MR-01/state      #7   lastNodeId N1  driving true   loads 1  x   6.90 y -1.80  94.8 %
 ```
 
-- one line for each message: the topic, the `headerId`, a few fields
+- one line for each message: the topic, the `headerId`, a few fields; the last number is the charge of the battery
 - `connection` came at once: the broker kept it, it is retained
 - a `state` message comes when something happens, not at a fixed rate
 
@@ -132,7 +132,8 @@ vda5050/v3/PinkLAB/MR-01/state
   lastNodeSequenceId    0
   nodeStates            []
   edgeStates            []
-  mobileRobotPosition   {"x": 6.9, "y": -1.8, "theta": -1.5708, "mapId": "appliance-plant", "localized": true}
+  mobileRobotPosition   {"x": 6.9, "y": -1.8, "theta": -1.5708,
+                         "mapId": "appliance-plant", "localized": true}
   loads                 [{"loadId": "tote-1", "loadType": "tote"}]
   driving               true
   paused                false
@@ -171,25 +172,27 @@ What is real here and what is not:
 
 ## 7. The connection
 
-Close the Isaac Sim window. In the terminal of `./scripts/plant vda`:
-
-```
-09:14:20  MR-01/connection  #2    OFFLINE
-```
-
-Start the step again, and end it the hard way from a third terminal:
+Start the watcher again, then close the Isaac Sim window:
 
 ```bash
-./scripts/plant step 18
+./scripts/plant vda
 ```
+
+```
+09:14:20  MR-01/connection #2   OFFLINE
+```
+
+Start the step again in the first terminal. When the watcher prints `ONLINE`, stop it with
+`Ctrl + C` and end the step the hard way:
 
 ```bash
 pkill -9 -f step18_vda5050
+./scripts/plant vda
 ```
 
 ```
-09:15:02  MR-01/connection  #1    ONLINE
-09:15:20  MR-01/connection  #0    CONNECTION_BROKEN
+watching vda5050/v3/#   Ctrl+C stops
+09:15:20  MR-01/connection #0   CONNECTION_BROKEN  [retained]
 ```
 
 | `connectionState` | Who says it | When |

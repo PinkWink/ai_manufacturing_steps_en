@@ -19,9 +19,19 @@ def short(name, data):
         return data["connectionState"]
     if name == "state":
         p = data.get("mobileRobotPosition", {})
-        return (f"lastNodeId {data['lastNodeId']:<3} driving {str(data['driving']).lower():<5} loads {len(data.get('loads', []))}"
-                f"  x {p.get('x', 0):6.2f} y {p.get('y', 0):5.2f}  charge {data['powerSupply']['stateOfCharge']} %"
+        return (f"lastNodeId {data['lastNodeId']:<3} driving {str(data['driving']).lower():<5}  loads {len(data.get('loads', []))}"
+                f"  x {p.get('x', 0):6.2f} y {p.get('y', 0):5.2f}  {data['powerSupply']['stateOfCharge']} %"
                 + (f"  order {data['orderId']}" if data["orderId"] else ""))
+
+
+def field(key, value, width=96):
+    """One field as text. A long object is broken into two lines."""
+    line = f"  {key:<22}{json.dumps(value)}"
+    if len(line) <= width or not isinstance(value, dict):
+        return line
+    items = [f"{json.dumps(k)}: {json.dumps(v)}" for k, v in value.items()]
+    half = (len(items) + 1) // 2
+    return f"  {key:<22}{{" + ", ".join(items[:half]) + ",\n" + " " * 25 + ", ".join(items[half:]) + "}"
     if name == "order":
         return f"orderId {data['orderId']}  update {data['orderUpdateId']}  nodes {[n['nodeId'] for n in data['nodes']]}"
     if name == "instantActions":
@@ -43,11 +53,11 @@ def main():
             if name == args.json and not done:
                 print(message.topic + ("   [retained]" if message.retain else ""))
                 for key, value in data.items():                           # one line for each field
-                    print(f"  {key:<22}{json.dumps(value)}")
+                    print(field(key, value))
                 done.append(True)
             return
         mark = "  [retained]" if message.retain else ""
-        print(f"{time.strftime('%H:%M:%S')}  {serial}/{name:<11} #{data.get('headerId', '?'):<4} {short(name, data)}{mark}", flush=True)
+        print(f"{time.strftime('%H:%M:%S')}  {serial}/{name:<10} #{data.get('headerId', '?'):<3} {short(name, data)}{mark}", flush=True)
 
     client.on_connect = lambda c, *_: c.subscribe(f"{vda.INTERFACE}/{vda.MAJOR}/#", qos=1)
     client.on_message = on_message
