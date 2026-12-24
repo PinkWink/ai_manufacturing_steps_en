@@ -37,6 +37,8 @@ Usage: ./scripts/plant <command>
                            --backfill 8   first produce the last 8 hours, then continue in real time
                            --faults equipment   with the sensor faults of episode 23
                            --faults link        with the network faults of episode 24
+                           --faults all         both together (episode 26)
+    check [--hours 3]      run the automatic data checks of episode 26 on the database
     stop                   stop plant, gateway and recorder
     reset                  stop everything and delete the stored data: an empty database for the next run
     status                 what is running, how many rows are stored
@@ -95,7 +97,7 @@ case "$command" in
     nohup "$VENV/bin/python" -m datalayer.run_plant "$@" > "$LOGS/plant.log" 2>&1 &
     sleep 4
     gateway=datalayer.gateway
-    [[ " $* " == *" --faults link "* ]] && gateway=datalayer.gateway_faults      # episode 24: the gateway on a bad network
+    [[ " $* " == *" --faults link "* || " $* " == *" --faults all "* ]] && gateway=datalayer.gateway_faults      # episode 24: the gateway on a bad network
     nohup "$VENV/bin/python" -m $gateway > "$LOGS/gateway.log" 2>&1 &
     sleep 2; echo "started: plant, gateway, recorder   logs: data/logs/" ;;
   stop)  "$HERE/scripts/stop_datalayer.sh"; echo "stopped" ;;
@@ -110,6 +112,7 @@ case "$command" in
       || echo "database: not running" ;;
   gateway) need_venv; exec "$VENV/bin/python" -m datalayer.gateway "$@" ;;
   mqtt) need_venv; exec "$VENV/bin/python" -m datalayer.mqtt_tool "$@" ;;
+  check) need_venv; exec "$VENV/bin/python" -m datalayer.checks "$@" ;;
   fleet) need_venv; exec "$VENV/bin/python" -m fleet.control "$@" ;;
   vda)
     need_venv
