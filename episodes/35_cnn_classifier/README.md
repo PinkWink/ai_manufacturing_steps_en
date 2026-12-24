@@ -93,7 +93,21 @@ nn.Sequential(*block(1, 16), *block(16, 32), *block(32, 64),
 | `CrossEntropyLoss` | the loss for more than two classes | |
 
 - 30 epochs, about a quarter of a minute on the GPU; on a CPU a few minutes
-- both losses fall together, by a factor of fifty
+- both losses fall together
+
+```python
+def moved(batch, most=32):
+    out = torch.empty_like(batch)
+    for i in range(len(batch)):
+        down, right = torch.randint(-most, most + 1, (2,)).tolist()
+        out[i] = torch.roll(batch[i], (down, right), dims=(1, 2))
+    return out
+```
+
+- before each training step every picture is shifted by a random number of pixels, up to 32
+- the network never sees the same picture twice, and cannot learn where a panel hangs
+- changing training pictures in ways that do not change the label is called data augmentation
+- without it the network works most of the time; in one of six training runs it called 9 swinging good panels bad
 
 ## 7. The test
 
@@ -116,8 +130,8 @@ nn.Sequential(*block(1, 16), *block(16, 32), *block(32, 64),
 | pinhole | 0 | 0 | 37 |
 
 - the pixel statistics raised an alarm for 79 of these 128 good panels; the network for none
-- it never saw a panel swing this far in training
-- a convolution answers to a stripe or a dot at any position, and the edge of a panel was in every training picture, good and bad
+- it has not seen these pictures
+- a convolution answers to a stripe or a dot at any position, and in training the panel was at a new place in every step
 
 ## 9. Where does it look?
 

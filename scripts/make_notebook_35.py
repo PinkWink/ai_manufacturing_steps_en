@@ -102,6 +102,14 @@ About 60 thousand weights. A fully connected layer with 64 neurons on these pict
 
 md("## 4. Training")
 code("""
+def moved(batch, most=32):
+    # each picture shifted by a random number of pixels, up to `most` in each direction
+    out = torch.empty_like(batch)
+    for i in range(len(batch)):
+        down, right = torch.randint(-most, most + 1, (2,)).tolist()
+        out[i] = torch.roll(batch[i], (down, right), dims=(1, 2))
+    return out
+
 loss_fn = nn.CrossEntropyLoss()                         # the loss for more than two classes
 optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
 curve = []
@@ -111,7 +119,7 @@ for epoch in range(30):                                 # an epoch: once through
     for start in range(0, cut, 32):                     # 32 pictures at a time: a mini-batch
         batch = order[start:start + 32]
         optimizer.zero_grad()
-        loss = loss_fn(model(x_train[batch]), y_train[batch])
+        loss = loss_fn(model(moved(x_train[batch])), y_train[batch])
         loss.backward()
         optimizer.step()
     model.eval()
@@ -125,8 +133,12 @@ plt.xlabel("epoch"); plt.ylabel("loss"); plt.yscale("log"); plt.legend(); plt.gr
 curve[-1].round(3)
 """)
 md("""
-The four steps of episode 34, in mini-batches of 32 pictures. Both losses fall together, by a factor of fifty.
-Near the end the training loss still falls while the test loss stays where it is: more epochs would not help.
+The four steps of episode 34, in mini-batches of 32 pictures. Both losses fall together.
+
+One thing is new: `moved()`. Before each step, every picture of the batch is shifted by a random number of pixels.
+The network never sees the same picture twice, and it cannot learn where a panel hangs. Changing the training pictures
+in ways that do not change their label is called **data augmentation**. Without it this network works too, most of the time:
+now and then a training run without it called some swinging panels bad.
 """)
 
 md("## 5. The test")
@@ -151,7 +163,7 @@ md("""
 ## 6. Panels that swing
 
 The second set of episode 33: panels that move and turn three times as far.
-The pixel statistics raised an alarm for 79 of the 128 good ones. The network has never seen a panel swing like this.
+The pixel statistics raised an alarm for 79 of the 128 good ones. The network has not seen these pictures.
 """)
 code("""
 swing_labels, swing_pictures = vision.load("../data/images/paint_swing")
@@ -161,7 +173,7 @@ table(swing_y, swing_says)
 """)
 md("""
 The network does not care where the panel hangs. A convolution answers to a stripe or a dot at any position,
-and the edge of a panel is something it has seen in every training picture, good and bad alike.
+and in training the panel was at a new place in every step.
 """)
 
 md("## 7. Where does it look?")
