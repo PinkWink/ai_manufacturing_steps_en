@@ -89,6 +89,7 @@ Each episode has a guide with its commands and tables.
 | 34 | [Neural Network Basics](episodes/34_neural_network_basics/README.md) |
 | 35 | [A CNN Classifier](episodes/35_cnn_classifier/README.md) |
 | 36 | [An Autoencoder](episodes/36_autoencoder/README.md) |
+| 37 | [Comparing the Three Methods](episodes/37_comparing_three_methods/README.md) |
 
 ## Requirements
 
