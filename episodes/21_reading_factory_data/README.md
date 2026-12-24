@@ -75,7 +75,7 @@ engine = create_engine("postgresql+psycopg://plant:plant@127.0.0.1:5432/plant")
 
 | Table | One row is | Rows after three hours |
 |---|---|---|
-| `tag_values` | one live value of one tag | about 170 000 |
+| `tag_values` | one live value of one tag | about 160 000 |
 | `shots` | one finished shot | about 570 |
 | `inspections` | one inspected part | about 570 |
 | `alarms` | one change of an alarm | a few |
