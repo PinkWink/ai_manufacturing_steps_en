@@ -165,6 +165,7 @@ What is real here and what is not:
 | Field | In this course |
 |---|---|
 | `mobileRobotPosition` | the pose of the Python model of episode 17; nothing is localized with a sensor |
+| `localized` `true` | the standard's word for: the position can be trusted. The model always knows its pose; no localization takes place |
 | `powerSupply.stateOfCharge` | a formula: 95 % minus 0.02 % per meter driven; there is no battery model |
 | `safetyState`, `errors`, `operatingMode` | fixed values: no safety field, no errors, always `AUTOMATIC` |
 
