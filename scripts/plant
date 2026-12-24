@@ -49,6 +49,9 @@ Usage: ./scripts/plant <command>
   Mobile robots (VDA 5050)
     vda                    print the VDA 5050 messages on the broker, one line each;  Ctrl+C stops
     vda --json state       the next message of that topic in full (state, connection)
+    vda order <id> <node> ...   send an order, e.g.  ./scripts/plant vda order T-001 N6 N2 N1:pick N2
+                           --show   print the message as a short table instead of sending it
+    vda cancel             send the instant action cancelOrder
 
   Analysis
     notebook               open JupyterLab in notebooks/
@@ -97,7 +100,12 @@ case "$command" in
       || echo "database: not running" ;;
   gateway) need_venv; exec "$VENV/bin/python" -m datalayer.gateway "$@" ;;
   mqtt) need_venv; exec "$VENV/bin/python" -m datalayer.mqtt_tool "$@" ;;
-  vda) need_venv; exec "$VENV/bin/python" -m fleet.watch "$@" ;;
+  vda)
+    need_venv
+    case "${1:-}" in
+      order|cancel) exec "$VENV/bin/python" -m fleet.send "$@" ;;
+      *) exec "$VENV/bin/python" -m fleet.watch "$@" ;;
+    esac ;;
   sql)
     if [[ $# -gt 0 ]]; then docker exec -i appliance-plant-db-1 psql -U plant -d plant -c "$1"
     else docker exec -it appliance-plant-db-1 psql -U plant -d plant; fi ;;

@@ -51,21 +51,56 @@ def state_of_charge(transport):
     return round(max(20.0, 95.0 - 0.02 * transport.distance), 1)
 
 
-def state_message(header, transport):
-    """The state of the robot of episode 17 as a VDA 5050 state message. No order yet: that comes in episode 19."""
+def driving(transport):
+    """True while the robot drives, and also in the instant between two edges."""
+    return transport.state == "driving" or bool(transport.tasks and transport.tasks[0][0] == "drive")
+
+
+def state_message(header, transport, robot=None):
+    """The state of the robot as a VDA 5050 state message. robot: the OrderRobot of episode 19, for the order progress."""
     x, y, yaw = transport.pose
+    order = dict(orderId="", orderUpdateId=0, lastNodeSequenceId=0, nodeStates=[], edgeStates=[],
+                 actionStates=[], instantActionStates=[], errors=[])          # episode 18: no order
+    if robot:
+        public = lambda actions: [{k: v for k, v in a.items() if k != "sequenceId"} for a in actions]
+        order = dict(orderId=robot.order_id, orderUpdateId=robot.update_id, lastNodeSequenceId=robot.last_seq,
+                     nodeStates=list(robot.nodes), edgeStates=list(robot.edges),
+                     actionStates=public(robot.actions), instantActionStates=public(robot.instant), errors=list(robot.errors))
     loads = [dict(loadId=f"tote-{transport.delivered + 1}", loadType="tote")] if transport.loaded else []
     return dict(
         header,
-        orderId="", orderUpdateId=0,                                   # no VDA 5050 order is active
-        lastNodeId=transport.node, lastNodeSequenceId=0,
-        nodeStates=[], edgeStates=[],
+        orderId=order["orderId"], orderUpdateId=order["orderUpdateId"],
+        lastNodeId=transport.node, lastNodeSequenceId=order["lastNodeSequenceId"],
+        nodeStates=order["nodeStates"], edgeStates=order["edgeStates"],
         mobileRobotPosition=dict(x=round(x, 2), y=round(y, 2), theta=round(math.radians(yaw), 4), mapId=MAP_ID, localized=True),
         loads=loads,
-        driving=transport.state == "driving", paused=False,
-        actionStates=[], instantActionStates=[],
+        driving=driving(transport), paused=False,
+        actionStates=order["actionStates"], instantActionStates=order["instantActionStates"],
         powerSupply=dict(stateOfCharge=state_of_charge(transport), charging=False),
         operatingMode="AUTOMATIC",
-        errors=[],
+        errors=order["errors"],
         safetyState=dict(activeEmergencyStop="NONE", fieldViolation=False),
     )
+
+
+def order_message(header, order_id, stops, update_id=0):
+    """An order along stops, e.g. ["N6", "N2", "N1:pick", "N2"]: nodes and edges with one shared sequenceId.
+
+    Everything is released: the whole order is the base, there is no horizon.
+    """
+    nodes, edges = [], []
+    for i, stop in enumerate(stops):
+        node_id, *kinds = stop.split(":")
+        actions = [dict(actionType=kind, actionId=f"{order_id}-{2 * i}-{kind}", blockingType="HARD") for kind in kinds]
+        nodes.append(dict(nodeId=node_id, sequenceId=2 * i, released=True, actions=actions))
+        if i:
+            edges.append(dict(edgeId=f"{nodes[i - 1]['nodeId']}-{node_id}", sequenceId=2 * i - 1, released=True, actions=[]))
+    return dict(header, orderId=order_id, orderUpdateId=update_id, nodes=nodes, edges=edges)
+
+
+def cancel_message(header, action_id, order_id=None):
+    """The instant action cancelOrder."""
+    action = dict(actionType="cancelOrder", actionId=action_id, blockingType="NONE")
+    if order_id:
+        action["actionParameters"] = [dict(key="orderId", value=order_id)]
+    return dict(header, actions=[action])

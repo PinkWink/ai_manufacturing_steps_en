@@ -17,11 +17,25 @@ MQTT_HOST, MQTT_PORT = "127.0.0.1", 1883
 def short(name, data):
     if name == "connection":
         return data["connectionState"]
-    if name == "state":
+    if name == "order":
+        stops = [n["nodeId"] + "".join(":" + a["actionType"] for a in n["actions"]) for n in data["nodes"]]
+        return f"{data['orderId']}  update {data['orderUpdateId']}  {' '.join(stops)}"
+    if name == "instantActions":
+        return "  ".join(a["actionType"] for a in data["actions"])
+    if name != "state":
+        return f"{len(json.dumps(data))} bytes"
+    if not data["orderId"]:                                               # episode 18: no order, so the position
         p = data.get("mobileRobotPosition", {})
         return (f"lastNodeId {data['lastNodeId']:<3} driving {str(data['driving']).lower():<5}  loads {len(data.get('loads', []))}"
-                f"  x {p.get('x', 0):6.2f} y {p.get('y', 0):5.2f}  {data['powerSupply']['stateOfCharge']} %"
-                + (f"  order {data['orderId']}" if data["orderId"] else ""))
+                f"  x {p.get('x', 0):6.2f} y {p.get('y', 0):5.2f}  {data['powerSupply']['stateOfCharge']} %")
+    actions = ", ".join(f"{a.get('actionType', '?')} {a['actionStatus']}" for a in data["actionStates"])
+    text = (f"{data['orderId']}  {data['lastNodeId']} left {len(data['nodeStates'])}  "
+            f"{'driving ' if data['driving'] else 'standing'}  {'loaded' if data.get('loads') else 'empty '}  {actions}")
+    for a in data["instantActionStates"][-1:]:                           # the newest instant action
+        text += f"\n{'':<32}instant: {a.get('actionType', '?')} {a['actionStatus']}"
+    for e in data["errors"]:
+        text += f"\n{'':<32}error: {e['errorLevel']} {e['errorType']}"
+    return text
 
 
 def field(key, value, width=96):
@@ -32,11 +46,6 @@ def field(key, value, width=96):
     items = [f"{json.dumps(k)}: {json.dumps(v)}" for k, v in value.items()]
     half = (len(items) + 1) // 2
     return f"  {key:<22}{{" + ", ".join(items[:half]) + ",\n" + " " * 25 + ", ".join(items[half:]) + "}"
-    if name == "order":
-        return f"orderId {data['orderId']}  update {data['orderUpdateId']}  nodes {[n['nodeId'] for n in data['nodes']]}"
-    if name == "instantActions":
-        return "  ".join(a["actionType"] for a in data["actions"])
-    return f"{len(json.dumps(data))} bytes"
 
 
 def main():
