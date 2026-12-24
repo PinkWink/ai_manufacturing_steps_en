@@ -94,6 +94,7 @@ Each episode has a guide with its commands and tables.
 | 39 | [Vibration and Degradation Trends](episodes/39_vibration_trends/README.md) |
 | 40 | [Remaining Useful Life](episodes/40_remaining_useful_life/README.md) |
 | 41 | [Recommending Process Conditions](episodes/41_recommending_conditions/README.md) |
+| 42 | [The Whole Factory, End to End](episodes/42_whole_factory/README.md) |
 
 ## Requirements
 

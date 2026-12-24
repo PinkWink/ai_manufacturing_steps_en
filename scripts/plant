@@ -41,7 +41,8 @@ Usage: ./scripts/plant <command>
                            --faults all         both together (episode 26)
                            --stops              a shift with stops, for the OEE of episode 27
     check [--hours 3]      run the automatic data checks of episode 26 on the database
-    stop                   stop plant, gateway and recorder
+    helpers                episode 42: start gateway, predictor, fleet control and inspector for the factory of step 42
+    stop                   stop plant, gateway, recorder and the helpers
     reset                  stop everything and delete the stored data: an empty database for the next run
     status                 what is running, how many rows are stored
     sql ["query"]          run one SQL query in the database; without a query: the psql prompt
@@ -105,6 +106,18 @@ case "$command" in
     [[ " $* " == *" --faults link "* || " $* " == *" --faults all "* ]] && gateway=datalayer.gateway_faults      # episode 24: the gateway on a bad network
     nohup "$VENV/bin/python" -m $gateway > "$LOGS/gateway.log" 2>&1 &
     sleep 2; echo "started: plant, gateway, recorder   logs: data/logs/" ;;
+  helpers)
+    need_venv; mkdir -p "$LOGS"
+    "$HERE/scripts/stop_datalayer.sh"; sleep 1
+    nohup "$VENV/bin/python" -u -m datalayer.gateway > "$LOGS/gateway.log" 2>&1 &
+    sleep 3
+    grep -q "^gateway:" "$LOGS/gateway.log" || { echo "no OPC UA server: start the factory first, ./scripts/plant step 42"; "$HERE/scripts/stop_datalayer.sh"; exit 1; }
+    nohup "$VENV/bin/python" -u -m ml.predict > "$LOGS/predict.log" 2>&1 &
+    nohup "$VENV/bin/python" -u -m fleet.control > "$LOGS/fleet.log" 2>&1 &
+    nohup "$VENV/bin/python" -u -m ml.inspect > "$LOGS/inspect.log" 2>&1 &
+    sleep 6
+    for name in gateway predict fleet inspect; do echo "$name: $(head -n 1 "$LOGS/$name.log" | cut -c1-110)"; done
+    echo "logs: tail -f data/logs/predict.log data/logs/fleet.log data/logs/inspect.log   stop them: ./scripts/plant stop" ;;
   stop)  "$HERE/scripts/stop_datalayer.sh"; echo "stopped" ;;
   status)
     $COMPOSE ps --format '{{.Service}}: {{.Status}}'
