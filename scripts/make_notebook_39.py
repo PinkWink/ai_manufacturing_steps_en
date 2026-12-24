@@ -49,7 +49,7 @@ worn = pm.PumpUnit(seed=1, age_h=1400.0).window(load=1.0)
 new.shape, worn.shape
 """)
 code("""
-fig, (a, b) = plt.subplots(2, 1, figsize=(11, 4.3), sharex=True, sharey=True)
+fig, (a, b) = plt.subplots(2, 1, figsize=(11, 3.3), sharex=True, sharey=True)
 a.plot(t, new, linewidth=0.8); a.set_title("a pump after 100 hours"); a.set_ylabel("g")
 b.plot(t, worn, linewidth=0.8, color="tab:red"); b.set_title("the same pump after 1400 hours"); b.set_ylabel("g"); b.set_xlabel("seconds")
 plt.tight_layout()
@@ -113,7 +113,7 @@ pump = life(seed=1, life_h=1500.0)
 pump.shape
 """)
 code("""
-fig, axes = plt.subplots(2, 2, figsize=(12, 5.2), sharex=True)
+fig, axes = plt.subplots(2, 2, figsize=(12, 4.4), sharex=True)
 for ax, name in zip(axes.ravel(), ("rms", "kurtosis", "oil_temp_c", "motor_current_a")):
     ax.plot(pump["age_h"], pump[name], ".", markersize=3, color="gray")
     ax.plot(pump["age_h"], pump[name].rolling(5).median(), color="tab:red")
