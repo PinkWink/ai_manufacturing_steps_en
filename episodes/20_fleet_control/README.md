@@ -117,6 +117,8 @@ the full tote away by hand, while the robot is on its way to it.
 10:08:02  TR-0002 accepted
 10:08:05  ST-PICK ToteReady false
 10:08:05  the tote at Pick is gone: cancelOrder for TR-0002
+10:08:05  TR-0002 pick FAILED
+10:08:05  TR-0002 drop FAILED
 10:08:12  TR-0002 canceled, MR-01 at N2
 10:08:12  order HOME-0003 to MR-01: N2 N3 N4 N5 N6
 10:08:12  HOME-0003 accepted
@@ -125,6 +127,7 @@ the full tote away by hand, while the robot is on its way to it.
 
 - `ToteReady` went back to false while the action `pick` still waited: nothing to pick up any more
 - the program sends the instant action `cancelOrder`; the robot stops at the next node, `N2`
+- `pick FAILED`, `drop FAILED`: the actions that still waited are reported as failed, as the standard asks
 - then it gets an order home; from `N2` the way to Park is the long loop, because the edges are one-way
 - if more than one full tote waits at Pick, `ToteReady` stays true and nothing is canceled
 
