@@ -93,7 +93,8 @@ def chart(groups, center, lcl, ucl, title):
     ax = groups["mean"].plot(style=".-", markersize=4, linewidth=0.6, ylabel="mean of 5 shots", title=title)
     for y, style in ((center, "-"), (lcl, "--"), (ucl, "--")):
         ax.axhline(y, color="gray", linestyle=style)
-    ax.plot(out.index, out["mean"], "o", color="red", markersize=4)
+    if len(out):
+        out["mean"].plot(ax=ax, style="o", color="red", markersize=4)
     return out
 
 out = chart(groups, center, lcl, ucl, "IMM-02 mold temperature: X-bar chart")
