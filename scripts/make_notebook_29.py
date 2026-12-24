@@ -97,8 +97,8 @@ from sklearn.tree import DecisionTreeClassifier, plot_tree
 tree = DecisionTreeClassifier(max_depth=3, random_state=0)
 tree.fit(X_train, y_train)
 
-plt.figure(figsize=(14, 6))
-plot_tree(tree, feature_names=FEATURES, class_names=["good", "bad"], filled=True, impurity=False, fontsize=9);
+plt.figure(figsize=(13, 4.3))
+plot_tree(tree, feature_names=FEATURES, class_names=["good", "bad"], filled=True, impurity=False, fontsize=8);
 """)
 md("""
 Read it from the top. Each box has a question; to the left is yes, to the right is no.

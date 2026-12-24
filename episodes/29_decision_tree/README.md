@@ -69,8 +69,8 @@ X_test, y_test = X.iloc[cut:], y.iloc[cut:]
 
 | | Shots | Failed |
 |---|---|---|
-| training data: the first two thirds of the time | 3052 | 158 |
-| test data: the last third | 1526 | 69 |
+| training data: the first two thirds of the time | 3053 | 158 |
+| test data: the last third | 1527 | 69 |
 
 - a model is never judged on the examples it learned from: it could have learned them by heart
 - the split is by time: the model is tried on parts made after its training, as it would be used
@@ -92,8 +92,8 @@ How to read a box of the picture:
 | In the box | Meaning |
 |---|---|
 | `cooling_time_s <= 25.48` | the question; yes goes left, no goes right |
-| `samples = 3052` | training shots that arrive in this box |
-| `value = [2894, 158]` | how many of them are good, and bad |
+| `samples = 3053` | training shots that arrive in this box |
+| `value = [2895, 158]` | how many of them are good, and bad |
 | `class = good` | what the tree says for a shot that ends here |
 
 | The tree learned | We found by hand, in episode 22 |
@@ -102,18 +102,18 @@ How to read a box of the picture:
 | mold temperature under 53.7 degC: mostly bad | a cold mold gives flow marks |
 | holding pressure under 49.3 MPa: mostly bad | low holding pressure gives sink marks |
 
-- nobody told the tree these limits; it found them in 3052 examples
+- nobody told the tree these limits; it found them in about 3000 examples
 
 ## 7. How good is it?
 
 | | Says good | Says bad |
 |---|---|---|
-| really good | 1434 | 23 |
+| really good | 1435 | 23 |
 | really bad | 14 | 55 |
 
 | Measure | Value | Meaning |
 |---|---|---|
-| accuracy | 0.976 | right in 1489 of 1526 shots |
+| accuracy | 0.976 | right in 1490 of 1527 shots |
 | accuracy of "always good" | 0.955 | a model that knows nothing |
 | recall | 0.80 | of 69 bad parts it found 55 |
 | precision | 0.71 | of 78 alarms, 55 were right |
@@ -140,7 +140,7 @@ What this model is not:
 
 - it predicts from conditions that are measured at the shot; a condition nobody measures cannot be used
 - it learned from one day of a simulated plant with three kinds of trouble. A real process has more causes and fewer clean examples
-- the numbers on your computer are the same as here: the plant model uses fixed random seeds
+- the numbers on your computer are almost the same as here: the plant model uses fixed random seeds; the counts can differ by a shot or two
 
 ## 9. Stop
 
