@@ -129,7 +129,7 @@ def moved(batch, most=32):
 | sag | 1 | 34 | 0 |
 | pinhole | 0 | 0 | 37 |
 
-- the pixel statistics raised an alarm for 79 of these 128 good panels; the network for none
+- the pixel statistics raised an alarm for 79 of these 128 good panels; the network for none, or for one, depending on the training run
 - it has not seen these pictures
 - a convolution answers to a stripe or a dot at any position, and in training the panel was at a new place in every step
 
@@ -145,7 +145,7 @@ def moved(batch, most=32):
 | | Pixel statistics | CNN |
 |---|---|---|
 | still panels | 0 false alarms, 109 of 110 found | 0 false alarms, 109 of 110 found |
-| swinging panels | 79 false alarms on 128 good panels | 0 false alarms, 71 of 72 found |
+| swinging panels | 79 false alarms on 128 good panels | 0 or 1 false alarms, 71 or 72 of 72 found |
 | says which defect | no | yes |
 | needs bad examples | no | yes, with labels |
 | a defect it never saw | raises an alarm | has no class for it |
