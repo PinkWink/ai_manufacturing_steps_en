@@ -54,6 +54,8 @@ class PaintInspectionCell:
                      for j in range(RUNS)]
         self.holes = [k.sphere(p + f"/Panel/Hole{j}", 0.01, (0, -0.016, 0), color=(0.2, 0.2, 0.2), scale=(1, 0.3, 1))
                       for j in range(HOLES)]
+        # episode 36: a defect that the models of episodes 33 and 35 have never seen, a scratch
+        self.scratches = [k.box(p + f"/Panel/Scratch{j}", (0.2, 0.004, 0.008), (0, -0.017, 0), color=(0.6, 0.6, 0.6)) for j in range(2)]
         # two lamps, left and right of the camera, turned toward the panel
         self.lamps = []
         for j, side in enumerate((-1, 1)):
@@ -102,7 +104,8 @@ class PaintInspectionCell:
         self.backdrop.color((tone, tone, tone))
 
     def show(self, kind, marks, tone=PAINT, shift=(0.0, 0.0), angle=0.0):
-        """Put one panel in front of the camera. marks: sag -> [(x, top, width, length, shade)], pinhole -> [(x, z, radius, shade)]"""
+        """Put one panel in front of the camera. marks: sag -> [(x, top, width, length, shade)], pinhole -> [(x, z, radius, shade)],
+        scratch -> [(x, z, length, width, turned, shade)]"""
         self.panel.pos(X + shift[0], Y, Z + shift[1])
         self.panel.rot(0.0, angle, 0.0)
         self.sheet.color((tone, tone, tone * 1.01))
@@ -127,6 +130,15 @@ class PaintInspectionCell:
                 hole.scale(radius, radius * 0.3, radius)
                 hole.pos(x, -0.016, z)
                 hole.color((shade,) * 3)
+        for j, scratch in enumerate(self.scratches):
+            on = kind == "scratch" and j < len(marks)
+            scratch.show(on)
+            if on:
+                x, z, length, width, turned, shade = marks[j]
+                scratch.scale(length, 0.004, width)
+                scratch.pos(x, -0.017, z)
+                scratch.rot(0.0, turned, 0.0)
+                scratch.color((tone * shade,) * 3)
         self.state.update(kind=kind, marks=len(marks), shift_x=round(shift[0], 3), shift_z=round(shift[1], 3), angle=round(angle, 2))
 
     def new_panel(self, rng, kind, swing=1.0):
@@ -139,13 +151,16 @@ class PaintInspectionCell:
         elif kind == "pinhole":
             marks = [(rng.uniform(-0.33, 0.33), rng.uniform(-0.55, 0.55), rng.uniform(0.006, 0.014), rng.uniform(0.15, 0.35))
                      for _ in range(rng.integers(2, HOLES + 1))]
+        elif kind == "scratch":
+            marks = [(rng.uniform(-0.2, 0.2), rng.uniform(-0.4, 0.4), rng.uniform(0.12, 0.35), rng.uniform(0.006, 0.011), rng.uniform(-80, 80), rng.uniform(0.6, 0.8))
+                     for _ in range(rng.integers(1, 3))]
         self.show(kind, marks, tone=PAINT * rng.uniform(0.97, 1.03), shift=(rng.uniform(-0.04, 0.04) * swing, rng.uniform(-0.04, 0.04) * swing),
                   angle=rng.uniform(-2.5, 2.5) * swing)
 
-    def randomize(self, rng, kind=None, share_good=0.6, swing=1.0):
+    def randomize(self, rng, kind=None, share_good=0.6, swing=1.0, defects=KINDS[1:]):
         """A new panel under new light, in front of a new backdrop. Returns what was chosen: the row for labels.csv."""
         if kind is None:
-            kind = "good" if rng.random() < share_good else str(rng.choice(KINDS[1:]))
+            kind = "good" if rng.random() < share_good else str(rng.choice(list(defects)))
         self.new_panel(rng, kind, swing)
         self.set_light(rng.uniform(0.6, 1.4), rng.uniform(0.75, 1.25))
         self.set_backdrop(str(rng.choice(list(BACKDROPS))))

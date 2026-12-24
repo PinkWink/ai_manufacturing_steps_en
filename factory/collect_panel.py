@@ -70,4 +70,4 @@ class CollectPanel:
         self.rows["left"].text = str(c.left)
         self.rows["left"].style = {"font_size": 18, "color": CYAN if c.left else WHITE}
         self.rows["total"].text = str(c.total)
-        self.rows["counts"].text = "  /  ".join(str(c.counts[k]) for k in KINDS)
+        self.rows["counts"].text = "  /  ".join(str(c.counts.get(k, 0)) for k in KINDS)

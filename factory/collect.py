@@ -19,14 +19,14 @@ COLUMNS = ("file", "label", "light", "balance", "backdrop", "shift_x", "shift_z"
 
 
 class Collector:
-    def __init__(self, cell, folder, seed=32, swing=1.0):
-        self.cell, self.folder, self.swing = cell, Path(folder), swing
+    def __init__(self, cell, folder, seed=32, swing=1.0, defects=KINDS[1:]):
+        self.cell, self.folder, self.swing, self.defects = cell, Path(folder), swing, tuple(defects)
         self.labels = self.folder / "labels.csv"
-        self.counts = {kind: 0 for kind in KINDS}
+        self.counts = {kind: 0 for kind in ("good",) + self.defects}
         if self.labels.exists():                                     # go on after the pictures that are there
             with open(self.labels) as f:
                 for row in csv.DictReader(f):
-                    self.counts[row["label"]] += 1
+                    self.counts[row["label"]] = self.counts.get(row["label"], 0) + 1
         self.rng = np.random.default_rng(seed + self.total)          # the same seed gives the same series of panels
         self.left = 0
 
@@ -43,7 +43,10 @@ class Collector:
     def step(self):
         """One picture: a new random panel, the photo, the file, the row. Returns (image, row)."""
         from PIL import Image
-        what = self.cell.randomize(self.rng, swing=self.swing) if self.swing != 1.0 else self.cell.randomize(self.rng)
+        if self.swing != 1.0 or self.defects != KINDS[1:]:
+            what = self.cell.randomize(self.rng, swing=self.swing, defects=self.defects)
+        else:
+            what = self.cell.randomize(self.rng)
         image = self.cell.capture()
         name = f"{self.total:06d}_{what['kind']}.png"
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -55,6 +58,6 @@ class Collector:
             if new:
                 writer.writeheader()
             writer.writerow(row)
-        self.counts[what["kind"]] += 1
+        self.counts[what["kind"]] = self.counts.get(what["kind"], 0) + 1
         self.left -= 1
         return image, row
