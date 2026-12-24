@@ -154,9 +154,12 @@ Close the Isaac Sim window.
 ```
 10:09:30  MR-01 is OFFLINE
 10:09:30  MR-01 is OFFLINE: no orders
+10:09:31  the OPC UA server of the plant is gone: no station signals, so no new orders
 ```
 
-- the fleet control keeps running and waits
+- the robot said `OFFLINE` before it disconnected; the fleet control sends it nothing any more
+- in this course the OPC UA server lives in the same program as the robot, so it is gone as well
+- the fleet control keeps running; start it again when the plant runs again
 - a robot that dies without a word is reported as `CONNECTION_BROKEN`, as in episode 18
 
 ## 8. Stop

@@ -33,9 +33,11 @@ class StationServer(ControlServer):
         for station, signal in SIGNALS.items():
             group = await (await area.add_object(self.ns, station)).add_object(self.ns, "Handshake")
             nid = ua.NodeId(tags.node_id(station, "Handshake", signal), self.ns)
-            node = await group.add_variable(nid, ua.QualifiedName(signal, self.ns), _variant(False))
-            await node.write_value(ua.DataValue(_variant(False), SourceTimestamp=stamp, ServerTimestamp=stamp))
+            value = self.stations.tote_ready if signal == "ToteReady" else self.stations.pallet_free
+            node = await group.add_variable(nid, ua.QualifiedName(signal, self.ns), _variant(value))
+            await node.write_value(ua.DataValue(_variant(value), SourceTimestamp=stamp, ServerTimestamp=stamp))
             self.nodes[(station, "Handshake", signal)] = node
+            self._signals[(station, "Handshake", signal)] = value                  # sent again only when it changes
 
     def _collect(self, events):
         changes, happened, stamp = super()._collect(events)

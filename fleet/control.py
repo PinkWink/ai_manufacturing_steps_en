@@ -43,7 +43,7 @@ class Signals:
 
 
 def main():
-    logging.getLogger("asyncua").setLevel(logging.ERROR)
+    logging.getLogger("asyncua").setLevel(logging.CRITICAL)          # we report a lost server ourselves
     # ---- OPC UA: the stations -----------------------------------------------------------
     opc = Client(tags.ENDPOINT)
     try:
@@ -84,8 +84,17 @@ def main():
             break
         time.sleep(0.1)
     headers, dispatcher = vda.Headers(ROBOT), Dispatcher(ROBOT, log=log)
+    plant_alive, checked = True, time.monotonic()
     try:
         while True:
+            if plant_alive and time.monotonic() - checked > 1.0:          # is the OPC UA server still there?
+                checked = time.monotonic()
+                try:
+                    opc.get_node(f"ns={ns};s={tote}").read_value()
+                except Exception:
+                    plant_alive = False
+                    signals.value.clear()
+                    log("the OPC UA server of the plant is gone: no station signals, so no new orders")
             commands = dispatcher.decide(seen["connection"], seen["state"], signals.value.get(tote, False),
                                          signals.value.get(pallet, False), time.monotonic())
             for kind, order_id, *stops in commands:
@@ -101,7 +110,10 @@ def main():
         pass
     client.loop_stop()
     client.disconnect()
-    opc.disconnect()
+    try:
+        opc.disconnect()
+    except Exception:
+        opc.tloop.stop()                              # the server is gone already
 
 
 if __name__ == "__main__":
