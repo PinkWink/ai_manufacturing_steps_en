@@ -4,6 +4,7 @@ pandas
 matplotlib
 jupyterlab
 scikit-learn
+torch
 asyncua==2.0.1
 paho-mqtt>=2
 jsonschema

@@ -86,6 +86,7 @@ Each episode has a guide with its commands and tables.
 | 31 | [Using the Prediction in the Factory](episodes/31_prediction_in_the_factory/README.md) |
 | 32 | [Collecting Training Images from the Factory](episodes/32_collecting_training_images/README.md) |
 | 33 | [A Baseline with Pixel Statistics](episodes/33_pixel_statistics/README.md) |
+| 34 | [Neural Network Basics](episodes/34_neural_network_basics/README.md) |
 
 ## Requirements
 
