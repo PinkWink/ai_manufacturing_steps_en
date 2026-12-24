@@ -81,6 +81,7 @@ Each episode has a guide with its commands and tables.
 | 26 | [Automatic Data Checks](episodes/26_automatic_data_checks/README.md) |
 | 27 | [OEE](episodes/27_oee/README.md) |
 | 28 | [SPC Control Charts](episodes/28_spc_control_charts/README.md) |
+| 29 | [First Model: A Decision Tree](episodes/29_decision_tree/README.md) |
 
 ## Requirements
 

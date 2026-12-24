@@ -3,6 +3,7 @@ numpy
 pandas
 matplotlib
 jupyterlab
+scikit-learn
 asyncua==2.0.1
 paho-mqtt>=2
 jsonschema
