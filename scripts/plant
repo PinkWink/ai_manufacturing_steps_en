@@ -63,8 +63,10 @@ Usage: ./scripts/plant <command>
 
     fleet                  the fleet control program of episode 20;  Ctrl+C stops
 
-  Analysis
+  Analysis and models
     notebook               open JupyterLab in notebooks/
+    train                  train the defect model of episode 30 and save it in data/defect_model.joblib
+    predict                episode 31: the risk of every shot, published over MQTT;  Ctrl+C stops
 USAGE
 }
 
@@ -128,5 +130,7 @@ case "$command" in
   browse) need_venv; exec "$VENV/bin/python" -m datalayer.browse "$@" ;;
   read|subscribe|events|write|call) need_venv; exec "$VENV/bin/python" -m datalayer.client "$command" "$@" ;;
   notebook) need_venv; exec "$VENV/bin/jupyter" lab --notebook-dir="$HERE/notebooks" ;;
+  train) need_venv; exec "$VENV/bin/python" -m ml.train "$@" ;;
+  predict) need_venv; exec "$VENV/bin/python" -m ml.predict "$@" ;;
   *) echo "Unknown command: $command" >&2; usage; exit 1 ;;
 esac

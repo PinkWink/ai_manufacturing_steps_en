@@ -12,7 +12,7 @@ The repository grows with the episodes. Each factory step is one file you can ru
 |---|---|---|
 | Factory | equipment and parts move in Isaac Sim | `factory/` |
 | Data | OPC UA server, MQTT broker, TimescaleDB, Grafana | `datalayer/` |
-| Analysis | notebooks read the database | `notebooks/` |
+| Analysis | notebooks read the database; a model predicts defects | `notebooks/`, `ml/` |
 
 `plant/` holds the process models and the time-stepped simulation that all three layers share.
 It is plain Python with NumPy and runs without Isaac Sim.
@@ -83,6 +83,7 @@ Each episode has a guide with its commands and tables.
 | 28 | [SPC Control Charts](episodes/28_spc_control_charts/README.md) |
 | 29 | [First Model: A Decision Tree](episodes/29_decision_tree/README.md) |
 | 30 | [Random Forest and How to Score a Model](episodes/30_random_forest/README.md) |
+| 31 | [Using the Prediction in the Factory](episodes/31_prediction_in_the_factory/README.md) |
 
 ## Requirements
 

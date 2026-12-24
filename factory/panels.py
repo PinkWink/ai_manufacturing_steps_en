@@ -146,12 +146,12 @@ PUMP_TRY = (("New pump", 0.0), ("Worn bearing", 1400.0), ("Near failure", 1480.0
 class LinePanel:
     """Shows the whole injection line: every machine in one row, the hydraulic unit and the conveyor."""
 
-    def __init__(self, plant, args, views=None, set_view=None, inspection=None, compact=False, pump_try=False):
+    def __init__(self, plant, args, views=None, set_view=None, inspection=None, compact=False, pump_try=False, risk=None):
         """inspection: the InspectionView, from episode 6 on. compact: fewer rows per machine and for the pump,
-        to make room for the stations that later episodes add."""
+        to make room for the stations that later episodes add. risk: the RiskFeed of episode 31."""
         import omni.ui as ui
         from plant import layout
-        self.ui, self.plant, self.args, self.inspection = ui, plant, args, inspection
+        self.ui, self.plant, self.args, self.inspection, self.risk = ui, plant, args, inspection, risk
         self.window = ui.Window("Injection line", width=500, height=1000)
         big = {"font_size": 18}
         with self.window.frame:
@@ -193,6 +193,10 @@ class LinePanel:
                             ui.Label("Shots", width=120)
                             row["shots"] = ui.Label("", width=190)
                             row["last"] = ui.Label("-", style=big)
+                        if risk is not None:                             # episode 31: what the model says about the last shot
+                            with ui.HStack(height=22):
+                                ui.Label("Predicted", width=120)
+                                row["risk"] = ui.Label("no prediction", style={"color": GRAY})
                     if inspection is not None:
                         with ui.HStack(height=28, spacing=4):
                             ui.Label("Try", width=60)
@@ -273,6 +277,10 @@ class LinePanel:
                 good = m.last_shot.defect == "none"
                 row["last"].text = f"#{m.last_shot.shot_no}  {DEFECT_TEXT[m.last_shot.defect]}"
                 row["last"].style = {"font_size": 18, "color": GREEN if good else RED}
+            if self.risk is not None:
+                p = self.risk.latest(m.id, m.last_shot.shot_no if m.last_shot else 0)
+                row["risk"].text = f"#{p['shot_no']}  risk {p['value']:.2f}" + ("   ALARM" if p["alarm"] else "") if p else "no prediction"
+                row["risk"].style = {"font_size": 18, "color": RED if p["alarm"] else GREEN} if p else {"color": GRAY}
         if plant.pump and plant.pump_live:
             for key, label in self.pump.items():
                 if key in plant.pump_live:
