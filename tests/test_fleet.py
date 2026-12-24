@@ -79,3 +79,36 @@ def test_an_order_without_an_answer_is_sent_again():
     assert d.decide("ONLINE", idle, True, True, 3.5)[0][:2] == ("order", "TR-0001")          # the same orderId
     d.decide("ONLINE", idle, True, True, 7.0)
     assert d.decide("ONLINE", idle, True, True, 10.5) == [] and d.order is None and "giving up" in lines[-1]
+
+
+# ---- episode 25: faults of the robot ----------------------------------------------------------
+def faulty_world(faults):
+    from fleet.robot_faults import FaultyTransport, RobotFault, RobotFaults
+
+    w = World()
+    w.transport = FaultyTransport()
+    w.robot, w.stations = OrderRobot(w.transport), Stations(w.transport)
+    w.faults = RobotFaults(w.transport, None, [RobotFault(*f) for f in faults], log=w.lines.append)
+    return w
+
+
+def test_a_blocked_robot_stands_and_reports_a_field_violation():
+    w = faulty_world([("pallet", "blocked", 0.0, 400.0)])
+    seen = []
+
+    def hook():
+        w.faults.step(w.plant.t)
+        seen.append(vda.state_message(w.headers.next("state"), w.transport, w.robot)["safetyState"]["fieldViolation"])
+
+    w.run(380, hook=hook)
+    assert w.transport.blocked and w.transport.state == "driving" and 0 < w.transport.distance < 1.0 and seen[-1] is True
+    assert w.run(300, lambda: w.transport.delivered == 1, hook=hook)          # the way is free again: the order goes on
+    assert seen[-1] is False and w.said("fault off: pallet")
+
+
+def test_a_closed_edge_gets_orders_rejected_and_the_fleet_control_waits():
+    w = faulty_world([("edge", "closed_edge", 0.0, 600.0, ("N3", "N4"))])
+    w.run(580, hook=lambda: w.faults.step(w.plant.t))                         # the first tote is full after about 320 s
+    rejected = [line for line in w.lines if "rejected: NO_ROUTE_TO_TARGET" in line]
+    assert 10 <= len(rejected) <= 30 and w.transport.distance == 0            # one try every 10 s, not every 0.1 s
+    assert w.run(400, lambda: w.transport.delivered == 1, hook=lambda: w.faults.step(w.plant.t))

@@ -79,7 +79,7 @@ def state_message(header, transport, robot=None):
         powerSupply=dict(stateOfCharge=state_of_charge(transport), charging=False),
         operatingMode="AUTOMATIC",
         errors=order["errors"],
-        safetyState=dict(activeEmergencyStop="NONE", fieldViolation=False),
+        safetyState=dict(activeEmergencyStop="NONE", fieldViolation=bool(getattr(transport, "blocked", False))),
     )
 
 

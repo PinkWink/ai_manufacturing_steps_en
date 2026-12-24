@@ -55,6 +55,7 @@ Usage: ./scripts/plant <command>
     vda order <id> <node> ...   send an order, e.g.  ./scripts/plant vda order T1 N6 N2 N1:pick N2
                            --show   print the message as a short table instead of sending it
     vda cancel             send the instant action cancelOrder
+    vda log                write every VDA 5050 message into data/fleet_log.jsonl;  Ctrl+C stops
                            both wait until the robot has ended it;  --no-wait  returns at once
 
     fleet                  the fleet control program of episode 20;  Ctrl+C stops
@@ -114,6 +115,7 @@ case "$command" in
     need_venv
     case "${1:-}" in
       order|cancel) exec "$VENV/bin/python" -m fleet.send "$@" ;;
+      log) exec "$VENV/bin/python" -m fleet.logbook ;;
       *) exec "$VENV/bin/python" -m fleet.watch "$@" ;;
     esac ;;
   sql)

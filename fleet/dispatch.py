@@ -11,7 +11,7 @@ control.py feeds it from OPC UA and MQTT, and sends what it returns.
 from plant import layout
 from plant.transport import Graph
 
-RESEND_S, TRIES = 3.0, 3          # an order without an answer is sent again
+RESEND_S, TRIES, RETRY_S = 3.0, 3, 10.0      # no answer: send again; rejected: wait before the next order
 DONE = ("FINISHED", "FAILED")
 
 
@@ -25,7 +25,7 @@ class Dispatcher:
         self.robot, self.graph, self.log = robot, graph or Graph(), log
         self.count = 0
         self.order = None                 # the order we sent and still wait for
-        self._note = None
+        self._note, self.wait_until = None, 0.0
 
     def note(self, text):
         """A line for the log, once."""
@@ -54,7 +54,7 @@ class Dispatcher:
         if connection != "ONLINE":
             self.note(f"{self.robot} is {connection or 'not connected'}: no orders")
             return []
-        if state is None:
+        if state is None or now < self.wait_until:
             return []
         o = self.order
         if o and not o["accepted"]:
@@ -83,7 +83,7 @@ class Dispatcher:
         mine = [e for e in state["errors"] if any(r["referenceValue"] == o["id"] for r in e.get("errorReferences", []))]
         if mine:
             self.log(f"{o['id']} rejected: {mine[-1]['errorType']}")
-            self.order = None
+            self.order, self.wait_until = None, now + RETRY_S
         elif now - o["sent"] > RESEND_S:
             if o["tries"] >= TRIES:
                 self.log(f"{o['id']}: no answer, giving up")
