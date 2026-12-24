@@ -74,6 +74,7 @@ Each episode has a guide with its commands and tables.
 | 20 | [A Small Fleet Control Program](episodes/20_fleet_control/README.md) |
 | 21 | [Reading Factory Data in a Notebook](episodes/21_reading_factory_data/README.md) |
 | 22 | [Looking at the Process](episodes/22_looking_at_the_process/README.md) |
+| 23 | [Equipment Faults](episodes/23_equipment_faults/README.md) |
 
 ## Requirements
 

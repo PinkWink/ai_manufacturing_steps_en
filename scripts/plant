@@ -35,7 +35,9 @@ Usage: ./scripts/plant <command>
     down                   stop them (the stored data stays)
     run [options]          run the plant without Isaac Sim, the gateway and the recorder
                            --backfill 8   first produce the last 8 hours, then continue in real time
+                           --faults equipment   with the sensor faults of episode 23
     stop                   stop plant, gateway and recorder
+    reset                  stop everything and delete the stored data: an empty database for the next run
     status                 what is running, how many rows are stored
     sql ["query"]          run one SQL query in the database; without a query: the psql prompt
 
@@ -77,6 +79,7 @@ case "$command" in
     fi ;;
   up)    $COMPOSE up -d "$@" ;;
   down)  $COMPOSE down ;;
+  reset) "$HERE/scripts/stop_datalayer.sh"; $COMPOSE down --volumes; echo "stopped, stored data deleted" ;;
   step)
     n="$(printf '%02d' "$1")"; shift
     file="$(ls factory/step${n}_*.py 2>/dev/null | head -n 1)"
