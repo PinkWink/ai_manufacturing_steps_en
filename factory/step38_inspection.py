@@ -57,7 +57,8 @@ def tick(dt):
         if e["type"] == "paint":
             made[e["panel_no"]] = e["defect"]
     for number in booth.update(plant, events, dt):          # panels that reached the end of the rail: into the cell
-        kind = {"none": "good"}.get(made.get(number, "none"), made.pop(number, "none"))
+        kind = made.pop(number, "none")                      # what the booth made of this panel
+        kind = "good" if kind == "none" else kind
         if scratch_next[0]:
             kind, scratch_next[0] = "scratch", False
         cell.new_panel(rng, kind)
