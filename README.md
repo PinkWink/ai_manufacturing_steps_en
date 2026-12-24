@@ -92,6 +92,7 @@ Each episode has a guide with its commands and tables.
 | 37 | [Comparing the Three Methods](episodes/37_comparing_three_methods/README.md) |
 | 38 | [Putting the Model Back into the Factory](episodes/38_model_in_the_factory/README.md) |
 | 39 | [Vibration and Degradation Trends](episodes/39_vibration_trends/README.md) |
+| 40 | [Remaining Useful Life](episodes/40_remaining_useful_life/README.md) |
 
 ## Requirements
 
