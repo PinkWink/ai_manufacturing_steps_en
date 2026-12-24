@@ -7,6 +7,10 @@ open a notebook and look at what the injection line did during the last eight ho
 - attach every inspection result to the shot it belongs to
 - which condition goes with which defect
 
+Where the values come from: the Python process model of part 2, `plant/`. Isaac Sim is not running
+in this episode, and no Isaac Sim sensor is involved: every molding condition and every inspection
+result is computed by the model.
+
 ## 1. Before you start
 
 The data layer has to be running, with eight hours of data in the database.
