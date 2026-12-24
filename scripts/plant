@@ -49,9 +49,10 @@ Usage: ./scripts/plant <command>
   Mobile robots (VDA 5050)
     vda                    print the VDA 5050 messages on the broker, one line each;  Ctrl+C stops
     vda --json state       the next message of that topic in full (state, connection)
-    vda order <id> <node> ...   send an order, e.g.  ./scripts/plant vda order T-001 N6 N2 N1:pick N2
+    vda order <id> <node> ...   send an order, e.g.  ./scripts/plant vda order T1 N6 N2 N1:pick N2
                            --show   print the message as a short table instead of sending it
     vda cancel             send the instant action cancelOrder
+                           both wait until the robot has ended it;  --no-wait  returns at once
 
   Analysis
     notebook               open JupyterLab in notebooks/

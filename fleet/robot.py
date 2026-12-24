@@ -89,7 +89,8 @@ class OrderRobot:
         for item in nodes + edges:
             for action in item["actions"]:
                 if action["actionType"] not in ACTIONS or "edgeId" in item:
-                    return self._error("INVALID_ORDER_ACTION", text=f"{action['actionType']} is not possible here", actionId=action["actionId"])
+                    return self._error("INVALID_ORDER_ACTION", text=f"{action['actionType']} is not possible here",
+                                       actionId=action["actionId"], orderId=order_id)
         # the order is taken
         self.order_id, self.update_id, self._content = order_id, update_id, content
         self.last_seq, self.errors, self._doing = 0, [], None

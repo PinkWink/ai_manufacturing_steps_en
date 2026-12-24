@@ -2,10 +2,12 @@
 
     python -m fleet.send order T-001 N6 N2 N1:pick N2 N3 N4 N5:drop N6     an order along these nodes
     python -m fleet.send cancel                                             the instant action cancelOrder
+    The command waits until the robot has finished or rejected it, and says which; --no-wait returns at once.
     add --show to print the message as a short table instead of sending it, --json to print all of it
 """
 import argparse
 import json
+import time
 from pathlib import Path
 
 import paho.mqtt.client as mqtt
@@ -34,6 +36,7 @@ def main():
     p.add_argument("--robot", default="MR-01")
     p.add_argument("--show", action="store_true", help="print the message as a short table, do not send it")
     p.add_argument("--json", action="store_true", help="print the whole message, do not send it")
+    p.add_argument("--no-wait", action="store_true", help="do not wait for the robot")
     args = p.parse_args()
     sent = not (args.show or args.json)
     if args.what == "order":
@@ -62,17 +65,46 @@ def main():
             for a in message["actions"]:
                 print(f"  action {a['actionType']}   actionId {json.dumps(a['actionId'])}   blockingType {a['blockingType']}")
         return
+    result = []
+
+    def on_state(client, userdata, m):
+        """The answer of the robot is in its state: read it until the order or the action has ended."""
+        state = json.loads(m.payload)
+        if name == "order":
+            mine = [e for e in state["errors"] if any(r["referenceValue"] == message["orderId"] for r in e.get("errorReferences", []))]
+            if mine and state["orderId"] != message["orderId"]:
+                result.append(f"rejected: {mine[-1]['errorType']}")
+            elif state["orderId"] == message["orderId"] and not state["nodeStates"] and not state["edgeStates"] \
+                    and all(a["actionStatus"] in ("FINISHED", "FAILED") for a in state["actionStates"]):
+                failed = [a["actionType"] for a in state["actionStates"] if a["actionStatus"] == "FAILED"]
+                result.append("ended, failed: " + ", ".join(failed) if failed else "finished")
+        else:
+            action_id = message["actions"][0]["actionId"]
+            for a in state["instantActionStates"]:
+                if a["actionId"] == action_id and a["actionStatus"] in ("FINISHED", "FAILED"):
+                    result.append(a["actionStatus"])
+
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    client.on_message = on_state
     try:
         client.connect(MQTT_HOST, MQTT_PORT)
     except OSError:
         print(f"no MQTT broker at {MQTT_HOST}:{MQTT_PORT} - start it first: ./scripts/plant up mqtt")
         return
+    client.subscribe(vda.topic(args.robot, "state"))
     client.loop_start()
+    time.sleep(0.3)                                                   # subscribed before the message goes out
     client.publish(topic, json.dumps(message), qos=0).wait_for_publish(3)
+    what = message["orderId"] if name == "order" else "cancelOrder"
+    try:
+        deadline = time.monotonic() + (0 if args.no_wait else 600)
+        while not result and time.monotonic() < deadline:
+            time.sleep(0.1)
+    except KeyboardInterrupt:
+        pass
     client.loop_stop()
     client.disconnect()
-    print(f"sent to {topic}   headerId {message['headerId']}")
+    print(f"{what}: {result[0]}" if result else f"{what}: sent")
 
 
 if __name__ == "__main__":

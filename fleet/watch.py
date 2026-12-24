@@ -12,6 +12,7 @@ import paho.mqtt.client as mqtt
 from . import vda5050 as vda
 
 MQTT_HOST, MQTT_PORT = "127.0.0.1", 1883
+SHOWN = {}          # robot -> the instant action and error lines printed last
 
 
 def short(name, data):
@@ -31,10 +32,11 @@ def short(name, data):
     actions = ", ".join(f"{a.get('actionType', '?')} {a['actionStatus']}" for a in data["actionStates"])
     text = (f"{data['orderId']}  {data['lastNodeId']} left {len(data['nodeStates'])}  "
             f"{'driving ' if data['driving'] else 'standing'}  {'loaded' if data.get('loads') else 'empty '}  {actions}")
-    for a in data["instantActionStates"][-1:]:                           # the newest instant action
-        text += f"\n{'':<32}instant: {a.get('actionType', '?')} {a['actionStatus']}"
-    for e in data["errors"]:
-        text += f"\n{'':<32}error: {e['errorLevel']} {e['errorType']}"
+    extra = [f"instant: {a.get('actionType', '?')} {a['actionStatus']}" for a in data["instantActionStates"][-1:]]
+    extra += [f"error: {e['errorLevel']} {e['errorType']}" for e in data["errors"]]
+    if extra != SHOWN.get(data["serialNumber"], []):                      # only when they changed
+        text += "".join(f"\n{'':<32}{line}" for line in extra)
+    SHOWN[data["serialNumber"]] = extra
     return text
 
 

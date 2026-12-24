@@ -2,7 +2,7 @@
 
 Run:  ./scripts/plant up mqtt
       ./scripts/plant step 19 --speed 5
-      ./scripts/plant vda order T-001 N6 N2 N1:pick N2 N3 N4 N5:drop N6      (in a second terminal)
+      ./scripts/plant vda order T1 N6 N2 N1:pick N2 N3 N4 N5:drop N6      (in a second terminal)
 """
 import sys
 from pathlib import Path

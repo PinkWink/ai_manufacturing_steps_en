@@ -36,13 +36,13 @@ In a second terminal:
 
 ```bash
 cd ~/ai_manufacturing_steps_en
-./scripts/plant vda order T-001 N6 N2 N1:pick N2 N3 N4 N5:drop N6 --show
+./scripts/plant vda order T1 N6 N2 N1:pick N2 N3 N4 N5:drop N6 --show
 ```
 
 ```
 vda5050/v3/PinkLAB/MR-01/order
   headerId 0   version "3.0.1"   manufacturer "PinkLAB"   serialNumber "MR-01"
-  orderId "T-001"   orderUpdateId 0
+  orderId "T1"   orderUpdateId 0
   sequenceId
      0  node N6       released true
      1    edge N6-N2    released true
@@ -82,26 +82,27 @@ vda5050/v3/PinkLAB/MR-01/order
 
 ```bash
 ./scripts/plant vda &
-./scripts/plant vda order T-001 N6 N2 N1:pick N2 N3 N4 N5:drop N6
+./scripts/plant vda order T1 N6 N2 N1:pick N2 N3 N4 N5:drop N6
 ```
 
 ```
-sent to vda5050/v3/PinkLAB/MR-01/order   headerId 0
-09:32:09  MR-01/order      #0   T-001  update 0  N6 N2 N1:pick N2 N3 N4 N5:drop N6
-09:32:09  MR-01/state      #2   T-001  N6 left 7  driving   empty   pick WAITING, drop WAITING
-09:32:11  MR-01/state      #3   T-001  N2 left 6  driving   empty   pick WAITING, drop WAITING
-09:32:12  MR-01/state      #4   T-001  N1 left 5  standing  empty   pick RUNNING, drop WAITING
-09:32:13  MR-01/state      #5   T-001  N1 left 5  driving   loaded  pick FINISHED, drop WAITING
-09:32:13  MR-01/state      #6   T-001  N2 left 4  driving   loaded  pick FINISHED, drop WAITING
-09:32:14  MR-01/state      #7   T-001  N3 left 3  driving   loaded  pick FINISHED, drop WAITING
-09:32:18  MR-01/state      #8   T-001  N4 left 2  driving   loaded  pick FINISHED, drop WAITING
-09:32:18  MR-01/state      #9   T-001  N5 left 1  standing  loaded  pick FINISHED, drop RUNNING
-09:32:19  MR-01/state      #10  T-001  N5 left 1  driving   empty   pick FINISHED, drop FINISHED
-09:32:22  MR-01/state      #11  T-001  N6 left 0  standing  empty   pick FINISHED, drop FINISHED
+09:32:09  MR-01/order      #0   T1  update 0  N6 N2 N1:pick N2 N3 N4 N5:drop N6
+09:32:09  MR-01/state      #2   T1  N6 left 7  driving   empty   pick WAITING, drop WAITING
+09:32:11  MR-01/state      #3   T1  N2 left 6  driving   empty   pick WAITING, drop WAITING
+09:32:12  MR-01/state      #4   T1  N1 left 5  standing  empty   pick RUNNING, drop WAITING
+09:32:13  MR-01/state      #5   T1  N1 left 5  driving   loaded  pick FINISHED, drop WAITING
+09:32:13  MR-01/state      #6   T1  N2 left 4  driving   loaded  pick FINISHED, drop WAITING
+09:32:14  MR-01/state      #7   T1  N3 left 3  driving   loaded  pick FINISHED, drop WAITING
+09:32:18  MR-01/state      #8   T1  N4 left 2  driving   loaded  pick FINISHED, drop WAITING
+09:32:18  MR-01/state      #9   T1  N5 left 1  standing  loaded  pick FINISHED, drop RUNNING
+09:32:19  MR-01/state      #10  T1  N5 left 1  driving   empty   pick FINISHED, drop FINISHED
+09:32:22  MR-01/state      #11  T1  N6 left 0  standing  empty   pick FINISHED, drop FINISHED
+T1: finished
 ```
 
 - `&` runs the watcher of episode 18 in the background: the terminal stays free for commands
 - wait until a tote is full, then send the order
+- the command sends the order and then reads the state until the robot has ended the order: `T1: finished`
 - with an order, a state line shows: the `orderId`, the last node, how many nodes are left, driving or standing, loaded or empty, and the actions
 
 | In the state message | Meaning |
@@ -127,17 +128,18 @@ The standard has three more values: `INITIALIZING`, `PAUSED` and `RETRIABLE`. Th
 ## 5. Orders the robot rejects
 
 ```bash
-./scripts/plant vda order T-002 N6 N5
+./scripts/plant vda order T2 N6 N5
 ```
 
 ```
-09:33:40  MR-01/order      #1   T-002  update 0  N6 N5
-09:33:40  MR-01/state      #13  T-001  N6 left 0  standing  empty   pick FINISHED, drop FINISHED
+09:33:40  MR-01/order      #1   T2  update 0  N6 N5
+09:33:40  MR-01/state      #12  T1  N6 left 0  standing  empty   pick FINISHED, drop FINISHED
                                 error: WARNING NO_ROUTE_TO_TARGET
+T2: rejected: NO_ROUTE_TO_TARGET
 ```
 
 - there is no edge from `N6` to `N5`: the path is one-way there
-- the robot keeps the `orderId` `T-001` and adds an entry to `errors`
+- the robot keeps the `orderId` `T1` and adds an entry to `errors`
 - the error stays in the state until the robot accepts a new order
 
 | `errorType` | The order |
@@ -155,32 +157,36 @@ The standard has three more values: `INITIALIZING`, `PAUSED` and `RETRIABLE`. Th
 ## 6. Cancel an order
 
 ```bash
-./scripts/plant vda order T-003 N6 N2 N3 N4 N5 N6; sleep 3; ./scripts/plant vda cancel
+./scripts/plant vda order T3 N6 N2 N3 N4 N5 N6 --no-wait; sleep 3; ./scripts/plant vda cancel
 ```
 
 ```
-09:34:17  MR-01/order      #2   T-003  update 0  N6 N2 N3 N4 N5 N6
-09:34:17  MR-01/state      #14  T-003  N6 left 5  driving   empty
-09:34:19  MR-01/state      #15  T-003  N2 left 4  driving   empty
-09:34:19  MR-01/state      #16  T-003  N3 left 3  driving   empty
+09:34:17  MR-01/order      #2   T3  update 0  N6 N2 N3 N4 N5 N6
+09:34:17  MR-01/state      #13  T3  N6 left 5  driving   empty
+T3: sent
+09:34:19  MR-01/state      #14  T3  N2 left 4  driving   empty
+09:34:19  MR-01/state      #15  T3  N3 left 3  driving   empty
 09:34:20  MR-01/instantActions #0   cancelOrder
-09:34:20  MR-01/state      #17  T-003  N3 left 3  driving   empty
+09:34:20  MR-01/state      #16  T3  N3 left 3  driving   empty
                                 instant: cancelOrder RUNNING
-09:34:24  MR-01/state      #18  T-003  N4 left 0  standing  empty
+09:34:24  MR-01/state      #17  T3  N4 left 0  standing  empty
                                 instant: cancelOrder FINISHED
+cancelOrder: FINISHED
 ```
 
+- `--no-wait`: the command returns at once, so the next one can run while the robot drives
 - `cancelOrder` is an instant action: it goes to the topic `instantActions`, not into an order
 - the robot is on the edge from `N3` to `N4`; it follows a fixed path, so it stops at the next node
 - `cancelOrder` is `RUNNING` until the robot stands; then `nodeStates` and `edgeStates` are empty, and it is `FINISHED`
 - actions of the order that still waited would be reported as `FAILED`
-- the `orderId` stays `T-003`
+- the `orderId` stays `T3`
+- the watcher prints the lines `instant:` and `error:` only when they change
 - `cancelOrder` with no order to cancel: the action is `FAILED`, and the error is `NO_ORDER_TO_CANCEL`
 
 The robot stands at `N4` now. A new order has to start there:
 
 ```bash
-./scripts/plant vda order T-004 N4 N5 N6
+./scripts/plant vda order T4 N4 N5 N6
 ```
 
 ## 7. Base and horizon
