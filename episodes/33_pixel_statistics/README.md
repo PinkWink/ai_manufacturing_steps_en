@@ -88,7 +88,7 @@ def score(flat):
 - the edge of the panel lights up in every map, because the panel never hangs at exactly the same place
 - so only a window is used that is always on the panel: rows 40 to 216, columns 75 to 181
 - `score`: the most unusual pixel in the window, one number for a picture
-- threshold: 99 of 100 good training panels stay below it; here 2.36
+- threshold: 99 of 100 good training panels stay below it; here about 2.3 (it differs a little from run to run: the renderer adds noise)
 
 ## 7. The test
 
