@@ -92,7 +92,7 @@ class PaintBoothView:
                 if self.labels:
                     text = "PASS" if e["defect"] == "none" else e["defect"].upper()
                     self.labels.set(self.id + "/result", f"panel {e['panel_no']}  {text}")
-        spraying = False
+        spraying, left = False, []
         for panel in list(self.flying):
             panel.x += PANEL_SPEED * dt
             panel.group.pos(panel.x, RAIL_Y, 1.75)
@@ -101,5 +101,7 @@ class PaintBoothView:
                 panel.group.show(False)
                 self.flying.remove(panel)
                 self.free.append(panel)
+                left.append(panel.no)
         for spray in self.sprays:
             spray.show(spraying)
+        return left                                   # the numbers of the panels that reached the end of the rail (episode 38)

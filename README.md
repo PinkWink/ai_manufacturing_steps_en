@@ -90,6 +90,7 @@ Each episode has a guide with its commands and tables.
 | 35 | [A CNN Classifier](episodes/35_cnn_classifier/README.md) |
 | 36 | [An Autoencoder](episodes/36_autoencoder/README.md) |
 | 37 | [Comparing the Three Methods](episodes/37_comparing_three_methods/README.md) |
+| 38 | [Putting the Model Back into the Factory](episodes/38_model_in_the_factory/README.md) |
 
 ## Requirements
 
