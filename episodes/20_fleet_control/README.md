@@ -5,8 +5,8 @@ that a tote is ready, turns that into an order, and follows the order in the sta
 
 - two station signals over OPC UA
 - the fleet control program: from a signal to an order
-- a full pallet: no order
 - a tote that is gone: cancel the order, and bring the robot home
+- a full pallet: no order
 - a robot that is not online
 
 ## 1. Get the code
@@ -107,12 +107,33 @@ The rules of the program:
 - the route is planned here, with the search of episode 17: Park to Pick, Pick to Drop, Drop to Park
 - sending an order again is safe: the robot ignores an order with the same `orderId`, the same `orderUpdateId` and the same content
 
-## 5. A full pallet
+## 5. A tote that is gone
+
+When the next order starts, set the speed to `x1` and press `Take the tote away`: somebody carries
+the full tote away by hand, while the robot is on its way to it.
+
+```
+10:08:02  order TR-0002 to MR-01: N6 N2 N1:pick N2 N3 N4 N5:drop N6
+10:08:02  TR-0002 accepted
+10:08:05  ST-PICK ToteReady false
+10:08:05  the tote at Pick is gone: cancelOrder for TR-0002
+10:08:12  TR-0002 canceled, MR-01 at N2
+10:08:12  order HOME-0003 to MR-01: N2 N3 N4 N5 N6
+10:08:12  HOME-0003 accepted
+10:08:49  HOME-0003 finished, MR-01 at N6
+```
+
+- `ToteReady` went back to false while the action `pick` still waited: nothing to pick up any more
+- the program sends the instant action `cancelOrder`; the robot stops at the next node, `N2`
+- then it gets an order home; from `N2` the way to Park is the long loop, because the edges are one-way
+- if more than one full tote waits at Pick, `ToteReady` stays true and nothing is canceled
+
+## 6. A full pallet
 
 Set the speed to `x10` and let it run.
 
 ```
-10:06:12  TR-0004 finished, MR-01 at N6
+10:06:12  TR-0007 finished, MR-01 at N6
 10:06:13  ST-DROP PalletFree false
 10:06:19  ST-PICK ToteReady true
 10:06:19  a tote is ready, but the pallet is full: waiting
@@ -123,29 +144,8 @@ Set the speed to `x10` and let it run.
 
 ```
 10:06:40  ST-DROP PalletFree true
-10:06:40  order TR-0005 to MR-01: N6 N2 N1:pick N2 N3 N4 N5:drop N6
+10:06:40  order TR-0008 to MR-01: N6 N2 N1:pick N2 N3 N4 N5:drop N6
 ```
-
-## 6. A tote that is gone
-
-Set the speed to `x1`. When the next order starts, press `Take the tote away`: somebody carries
-the full tote away by hand, while the robot is on its way to it.
-
-```
-10:08:02  order TR-0006 to MR-01: N6 N2 N1:pick N2 N3 N4 N5:drop N6
-10:08:02  TR-0006 accepted
-10:08:05  ST-PICK ToteReady false
-10:08:05  the tote at Pick is gone: cancelOrder for TR-0006
-10:08:12  TR-0006 canceled, MR-01 at N2
-10:08:12  order HOME-0007 to MR-01: N2 N3 N4 N5 N6
-10:08:12  HOME-0007 accepted
-10:08:49  HOME-0007 finished, MR-01 at N6
-```
-
-- `ToteReady` went back to false while the action `pick` still waited: nothing to pick up any more
-- the program sends the instant action `cancelOrder`; the robot stops at the next node, `N2`
-- then it gets an order home; from `N2` the way to Park is the long loop, because the edges are one-way
-- if more than one full tote waits at Pick, `ToteReady` stays true and nothing is canceled
 
 ## 7. A robot that is not online
 
