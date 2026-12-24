@@ -65,7 +65,7 @@ FROM tag_values WHERE time > now() - interval '3 hours' GROUP BY minute ORDER BY
 ''', engine, index_col="minute")
 ```
 
-- about 900 values are stored per minute; for six minutes there are none
+- about 900 values are stored per minute; for about six minutes there are none
 - one stuck sensor makes one tag silent (episode 23); a broken link makes every tag silent at the same time
 
 ```python
@@ -91,7 +91,7 @@ shots.groupby("machine_id")["shot_no"].agg(["count", "nunique"])
 
 - QoS 1 means at least once: when an acknowledgement is lost, the sender sends the message again
 - 114 rows are 57 shots, each stored twice
-- `count` says 200 shots for `IMM-01`, `nunique` says 181: a careless report counts 10 percent too many
+- `count` says about 200 shots for `IMM-01`, `nunique` says about 180: a careless report counts 10 percent too many
 - a row needs a natural key to find this: here machine and shot number
 
 ```python
