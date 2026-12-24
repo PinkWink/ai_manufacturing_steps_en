@@ -14,6 +14,7 @@ Usage: ./scripts/plant <command>
 
   Factory (Isaac Sim)
     step <n> [options]     run the factory of episode n, e.g.  ./scripts/plant step 4 --speed 5
+                           step 32 --headless --collect 600   take 600 pictures in the paint inspection cell
 
   OPC UA
     browse [options]       print the address space of the running server as a tree

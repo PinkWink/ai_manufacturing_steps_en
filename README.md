@@ -84,6 +84,7 @@ Each episode has a guide with its commands and tables.
 | 29 | [First Model: A Decision Tree](episodes/29_decision_tree/README.md) |
 | 30 | [Random Forest and How to Score a Model](episodes/30_random_forest/README.md) |
 | 31 | [Using the Prediction in the Factory](episodes/31_prediction_in_the_factory/README.md) |
+| 32 | [Collecting Training Images from the Factory](episodes/32_collecting_training_images/README.md) |
 
 ## Requirements
 
